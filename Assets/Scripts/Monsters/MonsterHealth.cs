@@ -74,6 +74,25 @@ namespace Fangwood.Monsters
             AnyDamaged?.Invoke(this, amount);
         }
 
+        /// <summary>Sets HP from a save file (clamped to 1..max). No events: this is not damage.</summary>
+        public void RestoreHitPoints(int hitPoints)
+        {
+            if (IsDead) return;
+            CurrentHitPoints = Mathf.Clamp(hitPoints, 1, MaxHitPoints);
+        }
+
+        /// <summary>
+        /// Removes a monster a save file says was already killed: no death events, XP or gold.
+        /// </summary>
+        public void RemoveAsAlreadyDead()
+        {
+            IsDead = true;
+            CurrentHitPoints = 0;
+            living.Remove(this);
+            gameObject.SetActive(false);
+            Destroy(gameObject);
+        }
+
         private void Die()
         {
             IsDead = true;

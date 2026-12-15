@@ -1,21 +1,86 @@
+using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
 namespace Fangwood.Save
 {
     /// <summary>
-    /// Reads and writes SaveData as JSON in Application.persistentDataPath.
-    /// Gathering state from the scene (and applying it back) is a later Atom; this only handles files.
+    /// Reads and writes SaveData as JSON files (save_&lt;slot&gt;.json) in Application.persistentDataPath.
+    /// File handling and version migration only; SaveManager gathers and applies scene state.
     /// </summary>
     public static class SaveSystem
     {
-        public static string PathFor(string slot) =>
-            Path.Combine(Application.persistentDataPath, $"save_{slot}.json");
+        public const string QuickSlot = "quick";
+
+        private static string directoryOverride;
+
+        /// <summary>Folder the saves live in. Tests point this at a temp folder; set null to restore.</summary>
+        public static string Directory
+        {
+            get => directoryOverride ?? Application.persistentDataPath;
+            set => directoryOverride = value;
+        }
+
+        public static string PathFor(string slot) => Path.Combine(Directory, $"save_{slot}.json");
+
+        public static string ToJson(SaveData data)
+        {
+            data.version = SaveData.CurrentVersion;
+            return JsonUtility.ToJson(data, true);
+        }
+
+        /// <summary>Parses and migrates. Null if the text is not a save or is from a newer game version.</summary>
+        public static SaveData FromJson(string json)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return null;
+            SaveData data;
+            try { data = JsonUtility.FromJson<SaveData>(json); }
+            catch (ArgumentException e)
+            {
+                Debug.LogWarning($"Save file is not valid JSON: {e.Message}");
+                return null;
+            }
+            return Migrate(data) ? data : null;
+        }
+
+        /// <summary>Brings an older save up to CurrentVersion in place. False if it can't be read.</summary>
+        public static bool Migrate(SaveData data)
+        {
+            if (data == null) return false;
+            if (data.version < 1 || data.version > SaveData.CurrentVersion)
+            {
+                Debug.LogWarning($"Save version {data.version} is not supported (this build reads 1-{SaveData.CurrentVersion}).");
+                return false;
+            }
+
+            // 1 -> 2: only new fields. Make sure none is null. Character attributes are left alone:
+            // PartyMember.FromSave falls back to the class's starting attributes when they are missing.
+            if (data.party == null) data.party = new List<CharacterSave>();
+            if (data.monsters == null) data.monsters = new List<MonsterSave>();
+            if (data.world == null) data.world = new WorldState();
+            if (data.world.entries == null) data.world.entries = new List<WorldState.Entry>();
+            if (data.version < 2)
+            {
+                // JsonUtility fills a missing nested class with defaults (all 10s), which would wipe the
+                // class's attributes. Version 1 never stored attributes, so drop them.
+                foreach (var character in data.party)
+                    if (character != null) character.attributes = null;
+            }
+
+            data.version = SaveData.CurrentVersion;
+            return true;
+        }
 
         public static void Write(string slot, SaveData data)
         {
-            data.version = SaveData.CurrentVersion;
-            File.WriteAllText(PathFor(slot), JsonUtility.ToJson(data, true));
+            System.IO.Directory.CreateDirectory(Directory);
+            string path = PathFor(slot);
+            // Write a temp file first so a crash mid-write never destroys the previous save.
+            string temp = path + ".tmp";
+            File.WriteAllText(temp, ToJson(data));
+            if (File.Exists(path)) File.Delete(path);
+            File.Move(temp, path);
         }
 
         public static bool TryRead(string slot, out SaveData data)
@@ -23,7 +88,12 @@ namespace Fangwood.Save
             data = null;
             var path = PathFor(slot);
             if (!File.Exists(path)) return false;
-            data = JsonUtility.FromJson<SaveData>(File.ReadAllText(path));
+            try { data = FromJson(File.ReadAllText(path)); }
+            catch (IOException e)
+            {
+                Debug.LogWarning($"Could not read {path}: {e.Message}");
+                return false;
+            }
             return data != null;
         }
 

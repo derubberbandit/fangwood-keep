@@ -8,7 +8,7 @@ This is a fresh Unity 6.5 / URP project. It starts with:
 - an organized folder and assembly layout (see AGENTS.md),
 - the `FangwoodControls` input actions asset with the controls in section 14,
 - ScriptableObject content definitions with stable ids (items, spells, classes, monsters) and a `GameDatabase`,
-- a JSON save-file skeleton (`SaveData` / `SaveSystem`) and a placeholder XP curve (`ExperienceTable`),
+- JSON save/load (`SaveData` / `SaveSystem` / `SaveManager`, see section 14 for keys) and a placeholder XP curve (`ExperienceTable`),
 - the party and combat core ported from the prototype (see AGENTS.md "Current architecture"): real time + continuous-initiative turn-based combat, melee attacks with commitment, targeting, monster AI with animated turn moves, hit/death feedback, generated placeholder audio, a code-built HUD, XP and levels,
 - **Fangwood > Build Test Room**, which creates starter classes/items/monsters and the `TestRoom` scene.
 
@@ -353,6 +353,9 @@ Expected controls at this point:
 | Insert | Recenter vertical look |
 | Left Mouse | Select monster |
 | E | Interact (new, placeholder) |
+| F5 / F9 | Quick save / quick load |
+| Shift+F1 / F2 / F3 | Save to slot 1 / 2 / 3 |
+| Ctrl+F1 / F2 / F3 | Load slot 1 / 2 / 3 |
 
 Mouse is intentionally visible/free rather than permanently locked to camera look.
 
@@ -543,7 +546,7 @@ A simple Mage spell such as a fire bolt:
 
 ### Planned early (new project)
 - XP and leveling: monsters grant XP (`MonsterDefinition.experience`), levels via `ExperienceTable`, MM-style training can come later.
-- Save/load: gather party/world state into `SaveData` (ids only), then restore. Build each new system so its state can be saved.
+- Save/load (done, first version): `SaveManager` captures party (stats, HP/SP, XP/level, attributes, equipment ids, gold), position/facing, scene, monsters (alive/dead, HP, position) by `SaveableId`, and `WorldState` key/value flags into versioned JSON in `Application.persistentDataPath`. Loading reloads the scene, then applies the save; the game resumes in Real Time with recovery cleared. New systems with state should write to `SaveManager.Instance.World` or extend `SaveData` (bump `CurrentVersion`, add a step to `SaveSystem.Migrate`).
 
 Later:
 - inventory/equipment (port the prototype's grid inventory onto `ItemDefinition`),

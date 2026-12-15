@@ -6,6 +6,7 @@ using Fangwood.Core;
 using Fangwood.Data;
 using Fangwood.Monsters;
 using Fangwood.Party;
+using Fangwood.Save;
 using Fangwood.UI;
 using Fangwood.World;
 using UnityEditor;
@@ -39,7 +40,7 @@ namespace Fangwood.Editor
 
             var content = CreateStarterContent();
             BuildScene(content);
-            Debug.Log("Fangwood: Test Room built. Press Play. Arrows move, A attacks, Enter toggles turn-based, Space waits.");
+            Debug.Log("Fangwood: Test Room built. Press Play. Arrows move, A attacks, Enter toggles turn-based, Space waits, F5/F9 quick save/load.");
         }
 
         // ---------------------------------------------------------------- content
@@ -48,6 +49,7 @@ namespace Fangwood.Editor
         {
             public CharacterClassDefinition fighter, cleric, rogue, mage;
             public MonsterDefinition skeleton, rat;
+            public GameDatabase database;
         }
 
         private static StarterContent CreateStarterContent()
@@ -86,6 +88,7 @@ namespace Fangwood.Editor
             database.monsters = FindAll<MonsterDefinition>();
             EditorUtility.SetDirty(database);
             AssetDatabase.SaveAssets();
+            c.database = database;
             return c;
         }
 
@@ -218,6 +221,7 @@ namespace Fangwood.Editor
             systems.AddComponent<AudioSource>();
             systems.AddComponent<CombatAudio>();
             systems.AddComponent<PlayerHUD>();
+            systems.AddComponent<SaveManager>().database = content.database;
 
             var eventSystem = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
@@ -249,20 +253,21 @@ namespace Fangwood.Editor
             cam.nearClipPlane = 0.05f;
 
             var monsters = new GameObject("Monsters");
-            SpawnMonster(monsters.transform, content.skeleton, new Vector3(-2, 0, 6));
-            SpawnMonster(monsters.transform, content.skeleton, new Vector3(3, 0, 8));
-            SpawnMonster(monsters.transform, content.rat, new Vector3(0, 0, 4));
+            SpawnMonster(monsters.transform, content.skeleton, new Vector3(-2, 0, 6), "testroom.skeleton.1");
+            SpawnMonster(monsters.transform, content.skeleton, new Vector3(3, 0, 8), "testroom.skeleton.2");
+            SpawnMonster(monsters.transform, content.rat, new Vector3(0, 0, 4), "testroom.rat.1");
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
             Selection.activeGameObject = party;
         }
 
-        private static void SpawnMonster(Transform parent, MonsterDefinition definition, Vector3 position)
+        private static void SpawnMonster(Transform parent, MonsterDefinition definition, Vector3 position, string saveId)
         {
             var root = new GameObject(definition.DisplayName);
             root.transform.SetParent(parent, false);
             root.transform.position = position;
+            root.AddComponent<SaveableId>().SetId(saveId);
 
             var cc = root.AddComponent<CharacterController>();
             cc.height = Mathf.Max(0.6f, definition.spriteHeight);

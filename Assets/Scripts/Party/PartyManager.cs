@@ -86,7 +86,8 @@ namespace Fangwood.Party
         public void SetMembers(IEnumerable<PartyMember> newMembers, int newGold)
         {
             members.Clear();
-            members.AddRange(newMembers);
+            foreach (var member in newMembers)
+                if (member != null) members.Add(member);
             gold = Mathf.Max(0, newGold);
             ActiveMemberIndex = 0;
             IsDefeated = members.TrueForAll(m => m.IsDead);

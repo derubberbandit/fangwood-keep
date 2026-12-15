@@ -1,22 +1,42 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using Fangwood.Data;
 
 namespace Fangwood.Save
 {
     /// <summary>
-    /// Plain serializable snapshot of the game. Content is referenced by GameDataAsset ids, never by asset reference.
-    /// Bump <see cref="CurrentVersion"/> when the format changes and handle old versions in SaveSystem.
+    /// Plain serializable snapshot of the game. Content is referenced by GameDataAsset ids, never by asset reference,
+    /// and scene objects by SaveableId ids. Bump <see cref="CurrentVersion"/> when the format changes and add a step
+    /// to SaveSystem.Migrate.
+    ///
+    /// Version history:
+    /// 1 - party, position/yaw, gold (skeleton).
+    /// 2 - adds save time/label, camera pitch, active member, character attributes, monsters, world flags.
     /// </summary>
     [Serializable]
     public class SaveData
     {
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
 
         public int version = CurrentVersion;
+        /// <summary>UTC time the save was written, ISO 8601 ("o" format).</summary>
+        public string savedAtUtc;
+        /// <summary>Short human-readable description for a slot list.</summary>
+        public string label;
+
         public string sceneName;
         public float partyX, partyY, partyZ, partyYaw;
+        public float partyPitch;
+        public int activeMemberIndex;
         public int gold;
         public List<CharacterSave> party = new List<CharacterSave>();
+
+        /// <summary>Monsters of <see cref="sceneName"/>, keyed by SaveableId. Killed ones stay listed with dead = true.</summary>
+        public List<MonsterSave> monsters = new List<MonsterSave>();
+
+        /// <summary>Everything else that changes in the world (doors, chests, quest flags), keyed by stable id.</summary>
+        public WorldState world = new WorldState();
     }
 
     [Serializable]
@@ -28,10 +48,80 @@ namespace Fangwood.Save
         public int experience;
         public int hitPoints;
         public int spellPoints;
+        /// <summary>Null/empty in version 1 saves: the class starting attributes are used.</summary>
+        public CharacterAttributes attributes;
         public string weaponId;
         public string armorId;
         public string shieldId;
         public List<string> inventoryItemIds = new List<string>();
         public List<string> knownSpellIds = new List<string>();
+    }
+
+    [Serializable]
+    public class MonsterSave
+    {
+        public string id;
+        /// <summary>For sanity checks and future respawning; the scene object decides what the monster is.</summary>
+        public string definitionId;
+        public bool dead;
+        public int hitPoints;
+        public float x, y, z, yaw;
+    }
+
+    /// <summary>
+    /// Key/value store for world state. JsonUtility can't serialize dictionaries, so it is a list
+    /// with lookups by key. Keys should be stable ids, e.g. "door.cellar_gate.open".
+    /// </summary>
+    [Serializable]
+    public class WorldState
+    {
+        [Serializable]
+        public class Entry
+        {
+            public string key;
+            public string value;
+        }
+
+        public List<Entry> entries = new List<Entry>();
+
+        public bool Has(string key) => Find(key) != null;
+
+        public string GetString(string key, string fallback = null) => Find(key)?.value ?? fallback;
+
+        public void SetString(string key, string value)
+        {
+            if (string.IsNullOrEmpty(key)) return;
+            var entry = Find(key);
+            if (entry == null) entries.Add(new Entry { key = key, value = value });
+            else entry.value = value;
+        }
+
+        public bool GetBool(string key, bool fallback = false) =>
+            bool.TryParse(GetString(key), out var b) ? b : fallback;
+
+        public void SetBool(string key, bool value) => SetString(key, value ? "true" : "false");
+
+        public int GetInt(string key, int fallback = 0) =>
+            int.TryParse(GetString(key), NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) ? i : fallback;
+
+        public void SetInt(string key, int value) => SetString(key, value.ToString(CultureInfo.InvariantCulture));
+
+        public void Remove(string key) => entries.RemoveAll(e => e.key == key);
+
+        public void Clear() => entries.Clear();
+
+        public WorldState Clone()
+        {
+            var copy = new WorldState();
+            foreach (var e in entries) copy.entries.Add(new Entry { key = e.key, value = e.value });
+            return copy;
+        }
+
+        private Entry Find(string key)
+        {
+            foreach (var e in entries)
+                if (e.key == key) return e;
+            return null;
+        }
     }
 }

@@ -163,6 +163,7 @@ namespace Fangwood.Party
                 experience = Experience,
                 hitPoints = CurrentHitPoints,
                 spellPoints = CurrentSpellPoints,
+                attributes = Attributes.Clone(),
                 weaponId = Weapon != null ? Weapon.Id : null,
                 armorId = Armor != null ? Armor.Id : null,
                 shieldId = Shield != null ? Shield.Id : null,
@@ -187,9 +188,19 @@ namespace Fangwood.Party
                 Armor = database.Get<ItemDefinition>(save.armorId),
                 Shield = database.Get<ItemDefinition>(save.shieldId),
             };
+            if (save.attributes != null) member.Attributes = save.attributes.Clone();
+            WarnIfMissing(save.weaponId, member.Weapon);
+            WarnIfMissing(save.armorId, member.Armor);
+            WarnIfMissing(save.shieldId, member.Shield);
             member.CurrentHitPoints = Mathf.Clamp(save.hitPoints, 0, member.MaxHitPoints);
             member.CurrentSpellPoints = Mathf.Clamp(save.spellPoints, 0, member.MaxSpellPoints);
             return member;
+        }
+
+        private static void WarnIfMissing(string id, ItemDefinition found)
+        {
+            if (!string.IsNullOrEmpty(id) && found == null)
+                Debug.LogWarning($"Save references unknown item id '{id}'; the slot is left empty.");
         }
     }
 }

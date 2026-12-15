@@ -28,6 +28,22 @@ namespace Fangwood.World
             cameraTransform = cam != null ? cam.transform : null;
         }
 
+        /// <summary>Vertical look angle in degrees (positive looks down).</summary>
+        public float Pitch => pitch;
+
+        /// <summary>Places the party (used by save/load). Safe while the CharacterController is enabled.</summary>
+        public void Teleport(Vector3 position, float yaw, float newPitch)
+        {
+            if (controller == null) controller = GetComponent<CharacterController>();
+            bool wasEnabled = controller.enabled;
+            controller.enabled = false; // a CharacterController overrides direct position changes
+            transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            controller.enabled = wasEnabled;
+            verticalVelocity = 0f;
+            pitch = Mathf.Clamp(newPitch, -maxLookAngle, maxLookAngle);
+            if (cameraTransform != null) cameraTransform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        }
+
         private void Start()
         {
             Cursor.lockState = CursorLockMode.None;
