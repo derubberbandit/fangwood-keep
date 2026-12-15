@@ -536,13 +536,12 @@ Equipped weapons begin determining:
 ### Ranged attacks
 Add bows/projectiles or equivalent, making pre-melee engagement meaningful.
 
-### First spell
-A simple Mage spell such as a fire bolt:
-- input,
-- mana cost,
-- damage,
-- recovery,
-- simple visual/projectile.
+### First spell (done: spells and skills atom)
+Six starter spells as `SpellDefinition` assets: Ember Dart (Fire bolt), Cinder Burst (Fire, Expert, burst), Wisp Light (Fire, party light),
+Mend Wounds (Mending, heals the most injured), Stone Ward (Earth, party AC), Enfeeble (Spirit, target deals half damage).
+Casting costs SP and recovery like an attack and fits the initiative timeline; power scales with school skill rank, mastery gates spells.
+35 MM-style skills with Basic/Expert/Master/Grandmaster tiers feed combat formulas; 5 skill points per level.
+Later: learning new skills and masteries from trainers, spell scrolls/books, more spells per school, ranged weapons using Bow.
 
 ### Planned early (new project)
 - XP and leveling: monsters grant XP (`MonsterDefinition.experience`), levels via `ExperienceTable`, MM-style training can come later.

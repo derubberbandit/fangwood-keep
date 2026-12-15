@@ -4,6 +4,7 @@ using Fangwood.Audio;
 using Fangwood.Combat;
 using Fangwood.Core;
 using Fangwood.Data;
+using Fangwood.Magic;
 using Fangwood.Monsters;
 using Fangwood.Party;
 using Fangwood.Save;
@@ -40,7 +41,7 @@ namespace Fangwood.Editor
 
             var content = CreateStarterContent();
             BuildScene(content);
-            Debug.Log("Fangwood: Test Room built. Press Play. Arrows move, A attacks, Enter toggles turn-based, Space waits, F5/F9 quick save/load.");
+            Debug.Log("Fangwood: Test Room built. Press Play. Arrows move, A attacks, S quick-casts, C spellbook, K skills, Enter toggles turn-based, Space waits, F5/F9 quick save/load.");
         }
 
         // ---------------------------------------------------------------- content
@@ -65,6 +66,18 @@ namespace Fangwood.Editor
             var kite = Wearable("Kite Shield", ItemType.Shield, 5, 2, 3);
             var round = Wearable("Round Shield", ItemType.Shield, 3, 2, 2);
 
+            var skills = StarterSkills.Create();
+            SetItemSkill(longsword, skills["Sword"]);
+            SetItemSkill(mace, skills["Mace"]);
+            SetItemSkill(dagger, skills["Dagger"]);
+            SetItemSkill(staff, skills["Staff"]);
+            SetItemSkill(plate, skills["Plate"]);
+            SetItemSkill(chain, skills["Chain"]);
+            SetItemSkill(leather, skills["Leather"]);
+            SetItemSkill(kite, skills["Shield"]);
+            SetItemSkill(round, skills["Shield"]);
+            var spells = StarterSkills.CreateSpells(skills);
+
             var c = new StarterContent
             {
                 fighter = Class("Fighter", new CharacterAttributes { might = 14, intellect = 8, personality = 8, endurance = 16, accuracy = 12, speed = 10, luck = 10 },
@@ -81,11 +94,29 @@ namespace Fangwood.Editor
                     speed: 3f, xp: 20, color: new Color(0.45f, 0.32f, 0.22f), height: 0.8f),
             };
 
+            StarterSkills.FillClass(c.fighter, skills, null,
+                ("Sword", SkillMastery.Grandmaster, 1), ("Plate", SkillMastery.Grandmaster, 1), ("Shield", SkillMastery.Master, 1),
+                ("Arms Training", SkillMastery.Master, 1), ("Axe", SkillMastery.Master, 0), ("Spear", SkillMastery.Master, 0),
+                ("Bow", SkillMastery.Master, 0), ("Toughness", SkillMastery.Master, 0));
+            StarterSkills.FillClass(c.cleric, skills, new[] { spells["Mend Wounds"], spells["Enfeeble"] },
+                ("Mace", SkillMastery.Master, 1), ("Mending Magic", SkillMastery.Grandmaster, 1), ("Spirit Magic", SkillMastery.Grandmaster, 1),
+                ("Chain", SkillMastery.Expert, 1), ("Shield", SkillMastery.Master, 1), ("Mind Magic", SkillMastery.Master, 0),
+                ("Meditation", SkillMastery.Master, 0), ("Trading", SkillMastery.Expert, 0));
+            StarterSkills.FillClass(c.rogue, skills, null,
+                ("Dagger", SkillMastery.Grandmaster, 1), ("Leather", SkillMastery.Master, 1), ("Perception", SkillMastery.Master, 1),
+                ("Trapcraft", SkillMastery.Grandmaster, 1), ("Bow", SkillMastery.Master, 0), ("Evasion", SkillMastery.Master, 0),
+                ("Thievery", SkillMastery.Master, 0), ("Appraisal", SkillMastery.Expert, 0));
+            StarterSkills.FillClass(c.mage, skills, new[] { spells["Ember Dart"], spells["Cinder Burst"], spells["Wisp Light"], spells["Stone Ward"] },
+                ("Staff", SkillMastery.Expert, 1), ("Fire Magic", SkillMastery.Grandmaster, 1), ("Earth Magic", SkillMastery.Master, 1),
+                ("Meditation", SkillMastery.Master, 1), ("Air Magic", SkillMastery.Grandmaster, 0), ("Water Magic", SkillMastery.Master, 0),
+                ("Alchemy", SkillMastery.Master, 0), ("Scholarship", SkillMastery.Expert, 0));
+
             var database = LoadOrCreate<GameDatabase>($"{DataRoot}/GameDatabase.asset", "GameDatabase", null);
             database.classes = FindAll<CharacterClassDefinition>();
             database.items = FindAll<ItemDefinition>();
             database.spells = FindAll<SpellDefinition>();
             database.monsters = FindAll<MonsterDefinition>();
+            database.skills = FindAll<SkillDefinition>();
             EditorUtility.SetDirty(database);
             AssetDatabase.SaveAssets();
             c.database = database;
@@ -144,8 +175,15 @@ namespace Fangwood.Editor
                 m.spriteHeight = height;
             });
 
+        private static void SetItemSkill(ItemDefinition item, SkillDefinition skill)
+        {
+            if (item.skill != null) return; // keep hand-set values
+            item.skill = skill;
+            EditorUtility.SetDirty(item);
+        }
+
         /// <summary>Loads an existing asset untouched, or creates it and runs setup once.</summary>
-        private static T LoadOrCreate<T>(string path, string displayName, System.Action<T> setup) where T : ScriptableObject
+        internal static T LoadOrCreate<T>(string path, string displayName, System.Action<T> setup, string description = null) where T : ScriptableObject
         {
             var existing = AssetDatabase.LoadAssetAtPath<T>(path);
             if (existing != null) return existing;
@@ -161,6 +199,7 @@ namespace Fangwood.Editor
                 var so = new SerializedObject(asset);
                 so.FindProperty("displayName").stringValue = displayName;
                 so.FindProperty("id").stringValue = IdFor(asset, displayName);
+                if (description != null) so.FindProperty("description").stringValue = description;
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
             return asset;
@@ -168,7 +207,8 @@ namespace Fangwood.Editor
 
         private static string IdFor(ScriptableObject asset, string displayName)
         {
-            string prefix = asset is ItemDefinition ? "item" : asset is MonsterDefinition ? "monster" : asset is CharacterClassDefinition ? "class" : "data";
+            string prefix = asset is ItemDefinition ? "item" : asset is MonsterDefinition ? "monster" : asset is CharacterClassDefinition ? "class"
+                : asset is SkillDefinition ? "skill" : asset is SpellDefinition ? "spell" : "data";
             return prefix + "." + displayName.Trim().ToLowerInvariant().Replace(' ', '_');
         }
 
@@ -221,6 +261,8 @@ namespace Fangwood.Editor
             systems.AddComponent<AudioSource>();
             systems.AddComponent<CombatAudio>();
             systems.AddComponent<PlayerHUD>();
+            systems.AddComponent<SpellbookUI>();
+            systems.AddComponent<SkillsUI>();
             systems.AddComponent<SaveManager>().database = content.database;
 
             var eventSystem = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -234,15 +276,17 @@ namespace Fangwood.Editor
             cc.center = Vector3.zero;
             party.AddComponent<FirstPersonController>();
             var pm = party.AddComponent<PartyManager>();
+            // Bonus skill points let the test room try the skills screen at once (Oriel can reach Expert Fire for Cinder Burst).
             pm.startingParty = new[]
             {
-                new PartyMemberSetup { name = "Aldric", characterClass = content.fighter },
-                new PartyMemberSetup { name = "Maren", characterClass = content.cleric },
-                new PartyMemberSetup { name = "Vex", characterClass = content.rogue },
-                new PartyMemberSetup { name = "Oriel", characterClass = content.mage },
+                new PartyMemberSetup { name = "Aldric", characterClass = content.fighter, bonusSkillPoints = 10 },
+                new PartyMemberSetup { name = "Maren", characterClass = content.cleric, bonusSkillPoints = 10 },
+                new PartyMemberSetup { name = "Vex", characterClass = content.rogue, bonusSkillPoints = 10 },
+                new PartyMemberSetup { name = "Oriel", characterClass = content.mage, bonusSkillPoints = 10 },
             };
             party.AddComponent<TargetingSystem>();
             party.AddComponent<PlayerAttack>();
+            party.AddComponent<SpellCaster>();
 
             var camGo = new GameObject("Party Camera", typeof(Camera), typeof(AudioListener));
             camGo.tag = "MainCamera";

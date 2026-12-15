@@ -148,6 +148,8 @@ namespace Fangwood.Save
                 data.activeMemberIndex = party.ActiveMemberIndex;
                 data.gold = party.Gold;
                 foreach (var member in party.Members) data.party.Add(member.ToSave());
+                foreach (var effect in party.Effects)
+                    data.partyEffects.Add(new PartyEffectSave { spellId = effect.Spell.Id, remaining = effect.Remaining, magnitude = effect.Magnitude });
 
                 var lead = party.Members.Count > 0 ? party.Members[0] : null;
                 data.label = lead != null ? $"{lead.Name} Lv {lead.Level}, {data.sceneName}" : data.sceneName;
@@ -174,6 +176,8 @@ namespace Fangwood.Save
                     hitPoints = monster.CurrentHitPoints,
                     x = t.position.x, y = t.position.y, z = t.position.z,
                     yaw = t.eulerAngles.y,
+                    weakenRemaining = monster.WeakenRemaining,
+                    weakenMultiplier = monster.WeakenMultiplierForSave,
                 });
             }
         }
@@ -238,6 +242,16 @@ namespace Fangwood.Save
                 {
                     Debug.LogError("SaveManager: no party member in the save could be restored; keeping the starting party.", this);
                 }
+
+                var effects = new List<PartyEffect>();
+                if (data.partyEffects != null)
+                    foreach (var e in data.partyEffects)
+                    {
+                        var spell = e != null ? database.Get<SpellDefinition>(e.spellId) : null;
+                        if (spell != null) effects.Add(new PartyEffect(spell, e.remaining, e.magnitude));
+                        else if (e != null) Debug.LogWarning($"SaveManager: unknown spell id '{e.spellId}' in party effects; skipped.", this);
+                    }
+                party.SetEffects(effects);
             }
 
             var position = new Vector3(data.partyX, data.partyY, data.partyZ);
@@ -271,6 +285,7 @@ namespace Fangwood.Save
                 }
 
                 monster.RestoreHitPoints(entry.hitPoints);
+                monster.RestoreWeaken(entry.weakenRemaining, entry.weakenMultiplier);
                 var cc = monster.GetComponent<CharacterController>();
                 bool ccEnabled = cc != null && cc.enabled;
                 if (cc != null) cc.enabled = false;

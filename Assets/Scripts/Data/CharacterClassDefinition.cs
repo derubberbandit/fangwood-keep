@@ -38,5 +38,41 @@ namespace Fangwood.Data
         [Header("Starting kit")]
         public List<ItemDefinition> startingItems = new List<ItemDefinition>();
         public List<SpellDefinition> startingSpells = new List<SpellDefinition>();
+
+        [Header("Skills this class can learn")]
+        [Tooltip("Skills not listed here can't be learned by the class. Starting Rank > 0 means a new character knows it.")]
+        public List<ClassSkillAccess> skills = new List<ClassSkillAccess>();
+
+        public ClassSkillAccess AccessFor(SkillDefinition skill)
+        {
+            if (skill == null || skills == null) return null;
+            foreach (var access in skills)
+                if (access != null && access.skill == skill) return access;
+            return null;
+        }
+
+        public bool CanLearn(SkillDefinition skill)
+        {
+            var access = AccessFor(skill);
+            return access != null && access.maxMastery >= SkillMastery.Basic;
+        }
+
+        /// <summary>
+        /// The best mastery this class can reach in a skill. A skill the class has no entry for (learned some
+        /// other way) stays at Basic.
+        /// </summary>
+        public SkillMastery MaxMasteryFor(SkillDefinition skill)
+        {
+            var access = AccessFor(skill);
+            return access != null ? access.maxMastery : SkillMastery.Basic;
+        }
+    }
+
+    [System.Serializable]
+    public class ClassSkillAccess
+    {
+        public SkillDefinition skill;
+        public SkillMastery maxMastery = SkillMastery.Expert;
+        [Min(0)] public int startingRank;
     }
 }

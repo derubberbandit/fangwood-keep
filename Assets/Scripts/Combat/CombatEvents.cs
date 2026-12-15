@@ -14,12 +14,15 @@ namespace Fangwood.Combat
         public static event Action AttackMissed;
         /// <summary>A monster committed an attack.</summary>
         public static event Action MonsterAttackSwung;
+        /// <summary>A party member cast a spell (SP spent, recovery started).</summary>
+        public static event Action SpellCast;
         /// <summary>A line for the on-screen combat log.</summary>
         public static event Action<string> Log;
 
         public static void RaisePartyAttackSwung() => PartyAttackSwung?.Invoke();
         public static void RaiseAttackMissed() => AttackMissed?.Invoke();
         public static void RaiseMonsterAttackSwung() => MonsterAttackSwung?.Invoke();
+        public static void RaiseSpellCast() => SpellCast?.Invoke();
         public static void RaiseLog(string message) => Log?.Invoke(message);
 
         /// <summary>Called on domain reload / play start so stale editor subscribers don't linger.</summary>
@@ -28,6 +31,7 @@ namespace Fangwood.Combat
             PartyAttackSwung = null;
             AttackMissed = null;
             MonsterAttackSwung = null;
+            SpellCast = null;
             Log = null;
         }
     }

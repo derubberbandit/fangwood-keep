@@ -57,6 +57,7 @@ namespace Fangwood.Save
             // 1 -> 2: only new fields. Make sure none is null. Character attributes are left alone:
             // PartyMember.FromSave falls back to the class's starting attributes when they are missing.
             if (data.party == null) data.party = new List<CharacterSave>();
+            if (data.partyEffects == null) data.partyEffects = new List<PartyEffectSave>();
             if (data.monsters == null) data.monsters = new List<MonsterSave>();
             if (data.world == null) data.world = new WorldState();
             if (data.world.entries == null) data.world.entries = new List<WorldState.Entry>();
@@ -67,6 +68,17 @@ namespace Fangwood.Save
                 foreach (var character in data.party)
                     if (character != null) character.attributes = null;
             }
+
+            // 2 -> 3: only new fields. Empty skill/spell lists make PartyMember.FromSave use the class defaults.
+            foreach (var character in data.party)
+            {
+                if (character == null) continue;
+                if (character.skills == null) character.skills = new List<SkillSave>();
+                if (character.knownSpellIds == null) character.knownSpellIds = new List<string>();
+            }
+            if (data.version < 3)
+                foreach (var monster in data.monsters)
+                    if (monster != null) { monster.weakenRemaining = 0f; monster.weakenMultiplier = 1f; }
 
             data.version = SaveData.CurrentVersion;
             return true;

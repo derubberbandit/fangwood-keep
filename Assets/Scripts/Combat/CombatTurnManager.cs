@@ -113,7 +113,10 @@ namespace Fangwood.Combat
             AddMonstersThatJoined();
             PruneDestroyedMonsters();
 
+            float clockBefore = timeline.Clock;
             var next = timeline.NextReady();
+            // Timed effects (spell durations) follow initiative time in turn-based mode.
+            GameClock.Advance(timeline.Clock - clockBefore);
             if (next == null)
             {
                 CurrentActorName = "";
@@ -175,14 +178,15 @@ namespace Fangwood.Combat
         }
 
         /// <summary>
-        /// Called by PlayerAttack after the current party member committed an action and its
-        /// recovery was set. Starts the presentation beat before the next actor.
+        /// Called by PlayerAttack / SpellCaster after the current party member committed an action and its
+        /// recovery was set. Starts the presentation beat before the next actor. extraPresentation adds real
+        /// seconds for actions that take visible time to resolve (a spell bolt in flight); it never changes order.
         /// </summary>
-        public void CompletePartyAction()
+        public void CompletePartyAction(float extraPresentation = 0f)
         {
             if (CurrentPartyMember == null) return;
             CurrentPartyMember = null;
-            StartCoroutine(PresentationBeat(actionPresentationDelay));
+            StartCoroutine(PresentationBeat(actionPresentationDelay + Mathf.Max(0f, extraPresentation)));
         }
 
         /// <summary>The current party member passes: they still spend their base recovery.</summary>

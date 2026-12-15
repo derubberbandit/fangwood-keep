@@ -16,6 +16,9 @@ namespace Fangwood.Data
         [Min(1)] public int width = 1;
         [Min(1)] public int height = 1;
 
+        [Tooltip("Weapon, armor or shield skill used with this item (e.g. Sword, Plate). Empty = no skill bonus.")]
+        public SkillDefinition skill;
+
         [Header("Weapon (if type is Weapon)")]
         [Min(0)] public int damageDiceCount = 1;
         [Min(1)] public int damageDiceSides = 4;

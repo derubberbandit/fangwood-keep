@@ -36,6 +36,7 @@ namespace Fangwood.UI
         private Text targetText;
         private Text logText;
         private Text centerText;
+        private Text effectsText;
         private Image screenFlash;
         private float screenFlashTimer;
         private PartyManager party;
@@ -98,8 +99,11 @@ namespace Fangwood.UI
 
             var target = targeting != null ? targeting.CurrentTarget : null;
             targetText.text = target != null
-                ? $"{target.DisplayName}{(targeting.SelectedTarget == target ? " (selected)" : "")}   {target.CurrentHitPoints}/{target.MaxHitPoints}"
+                ? $"{target.DisplayName}{(targeting.SelectedTarget == target ? " (selected)" : "")}   {target.CurrentHitPoints}/{target.MaxHitPoints}" +
+                  (target.IsWeakened ? $"   <color=#c9a0ff>weakened {target.WeakenRemaining:0}s</color>" : "")
                 : "";
+
+            effectsText.text = DescribeEffects();
 
             for (int i = 0; i < panels.Count && i < party.Members.Count; i++)
                 RefreshPanel(panels[i], party.Members[i], i == party.ActiveMemberIndex);
@@ -116,8 +120,11 @@ namespace Fangwood.UI
             p.title.text = $"{m.Name}  <size=12>Lv {m.Level} {m.Class.DisplayName}</size>";
             p.stats.text = m.IsDead
                 ? "DEAD"
-                : $"HP {m.CurrentHitPoints}/{m.MaxHitPoints}   AC {m.ArmorClass}   {(m.IsReady ? "READY" : m.RecoveryRemaining.ToString("0.0") + "s")}\n" +
-                  $"{m.WeaponName}   XP {m.Experience}/{ExperienceTable.TotalForLevel(m.Level + 1)}";
+                : $"HP {m.CurrentHitPoints}/{m.MaxHitPoints}" + (m.MaxSpellPoints > 0 ? $"   SP {m.CurrentSpellPoints}/{m.MaxSpellPoints}" : "") +
+                  $"   AC {m.ArmorClass}   {(m.IsReady ? "READY" : m.RecoveryRemaining.ToString("0.0") + "s")}\n" +
+                  $"{m.WeaponName}" + (m.QuickSpell != null ? $"   Quick: {m.QuickSpell.DisplayName}" : "") + "\n" +
+                  $"XP {m.Experience}/{ExperienceTable.TotalForLevel(m.Level + 1)}" +
+                  (m.Skills.UnspentPoints > 0 ? $"   <color=#ffd27f>{m.Skills.UnspentPoints} skill pts (K)</color>" : "");
 
             float hp = m.MaxHitPoints > 0 ? (float)m.CurrentHitPoints / m.MaxHitPoints : 0f;
             p.hpFill.anchorMax = new Vector2(hp, 1f);
@@ -133,6 +140,15 @@ namespace Fangwood.UI
                 : new Color(0.08f, 0.08f, 0.1f, 0.85f);
             p.background.color = Color.Lerp(baseColor, new Color(0.7f, 0.05f, 0.05f, 0.95f), p.flash);
             p.title.color = active ? new Color(1f, 0.9f, 0.5f) : Color.white;
+        }
+
+        private string DescribeEffects()
+        {
+            if (party.Effects.Count == 0) return "";
+            var lines = new List<string>();
+            foreach (var effect in party.Effects)
+                lines.Add($"{effect.Spell.DisplayName} {effect.Remaining:0}s");
+            return string.Join("\n", lines);
         }
 
         // ---------- construction ----------
@@ -156,8 +172,10 @@ namespace Fangwood.UI
             targetText = MakeText(root, "Target", new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-300, -12), new Vector2(600, 30), 20, TextAnchor.UpperCenter);
             centerText = MakeText(root, "Center", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-400, -40), new Vector2(800, 80), 42, TextAnchor.MiddleCenter);
             centerText.color = new Color(0.9f, 0.2f, 0.2f);
-            logText = MakeText(root, "Log", new Vector2(0, 0), new Vector2(0, 0), new Vector2(16, 150), new Vector2(800, 150), 16, TextAnchor.LowerLeft);
+            logText = MakeText(root, "Log", new Vector2(0, 0), new Vector2(0, 0), new Vector2(16, 310), new Vector2(800, 150), 16, TextAnchor.LowerLeft);
             logText.color = new Color(0.85f, 0.85f, 0.85f);
+            effectsText = MakeText(root, "Effects", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-416, -12), new Vector2(400, 60), 16, TextAnchor.UpperRight);
+            effectsText.color = new Color(0.75f, 0.85f, 1f);
 
             int count = party != null ? party.Members.Count : 0;
             float width = 300f, gap = 12f;
@@ -165,7 +183,7 @@ namespace Fangwood.UI
             for (int i = 0; i < count; i++)
             {
                 float x = -total / 2f + i * (width + gap) + width / 2f;
-                panels.Add(MakePanel(root, i, new Vector2(x, 12), new Vector2(width, 120)));
+                panels.Add(MakePanel(root, i, new Vector2(x, 12), new Vector2(width, 136)));
             }
         }
 
@@ -175,7 +193,7 @@ namespace Fangwood.UI
             p.background = MakeImage(root, "Member " + (index + 1), new Vector2(0.5f, 0), new Vector2(0.5f, 0), position, size, Color.black);
             var rt = p.background.rectTransform;
             p.title = MakeText(rt, "Title", new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -6), new Vector2(size.x - 16, 26), 18, TextAnchor.UpperLeft);
-            p.stats = MakeText(rt, "Stats", new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -32), new Vector2(size.x - 16, 44), 14, TextAnchor.UpperLeft);
+            p.stats = MakeText(rt, "Stats", new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -32), new Vector2(size.x - 16, 60), 14, TextAnchor.UpperLeft);
 
             var hpBack = MakeImage(rt, "HP", new Vector2(0, 0), new Vector2(0, 0), new Vector2(8, 26), new Vector2(size.x - 16, 14), new Color(0, 0, 0, 0.6f));
             p.hpImage = MakeImage(hpBack.rectTransform, "Fill", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Color.green);

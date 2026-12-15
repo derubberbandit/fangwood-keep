@@ -123,6 +123,8 @@ namespace Fangwood.Monsters
                 int damage = d != null
                     ? CombatFormulas.RollDamage(GameRandom.Source, d.damageDiceCount, d.damageDiceSides, d.damageBonus)
                     : 2;
+                if (health.IsWeakened)
+                    damage = Mathf.Max(1, Mathf.RoundToInt(damage * health.DamageMultiplier));
                 CombatEvents.RaiseLog($"{CombatName} hits {target.Name} for {damage}.");
                 party.DamageMember(targetIndex, damage);
             }

@@ -31,11 +31,16 @@ namespace Fangwood.Core
         public InputAction Attack { get; private set; }
         public InputAction ToggleTurnBased { get; private set; }
         public InputAction Wait { get; private set; }
+        public InputAction CastQuickSpell { get; private set; }
         private InputAction[] selectMember;
 
         // System map (save/load). Optional: an older actions asset without it just has no save keys.
         public InputAction QuickSave { get; private set; }
         public InputAction QuickLoad { get; private set; }
+        // Menu toggles (System map). Menus read these with MenuPressed, which works while gameplay is blocked.
+        public InputAction Spellbook { get; private set; }
+        public InputAction Skills { get; private set; }
+        public InputAction CloseMenu { get; private set; }
         private InputAction[] saveSlot;
         private InputAction[] loadSlot;
         public const int SlotCount = 3;
@@ -82,6 +87,7 @@ namespace Fangwood.Core
             Attack = combat.FindAction("Attack", true);
             ToggleTurnBased = combat.FindAction("ToggleTurnBased", true);
             Wait = combat.FindAction("Wait", true);
+            CastQuickSpell = combat.FindAction("CastQuickSpell", false);
             selectMember = new InputAction[4];
             for (int i = 0; i < 4; i++)
                 selectMember[i] = combat.FindAction("SelectMember" + (i + 1), true);
@@ -91,6 +97,9 @@ namespace Fangwood.Core
             {
                 QuickSave = system.FindAction("QuickSave", false);
                 QuickLoad = system.FindAction("QuickLoad", false);
+                Spellbook = system.FindAction("Spellbook", false);
+                Skills = system.FindAction("Skills", false);
+                CloseMenu = system.FindAction("CloseMenu", false);
                 saveSlot = new InputAction[SlotCount];
                 loadSlot = new InputAction[SlotCount];
                 for (int i = 0; i < SlotCount; i++)
@@ -131,6 +140,8 @@ namespace Fangwood.Core
 
         public bool IsHeld(InputAction action) => !GameplayBlocked && action != null && action.IsPressed();
         public bool WasPressed(InputAction action) => !GameplayBlocked && action != null && action.WasPressedThisFrame();
+        /// <summary>Pressed this frame, even while gameplay is blocked (menu open/close keys).</summary>
+        public bool MenuPressed(InputAction action) => action != null && action.WasPressedThisFrame();
         public float ReadAxis(InputAction action) => GameplayBlocked || action == null ? 0f : action.ReadValue<float>();
 
         /// <summary>Index 0-3 of a party-member select key pressed this frame, or -1.</summary>

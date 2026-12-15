@@ -13,11 +13,12 @@ namespace Fangwood.Save
     /// Version history:
     /// 1 - party, position/yaw, gold (skeleton).
     /// 2 - adds save time/label, camera pitch, active member, character attributes, monsters, world flags.
+    /// 3 - adds character skills, skill points, known spells, quick spell, party effects, monster weaken.
     /// </summary>
     [Serializable]
     public class SaveData
     {
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
 
         public int version = CurrentVersion;
         /// <summary>UTC time the save was written, ISO 8601 ("o" format).</summary>
@@ -31,6 +32,9 @@ namespace Fangwood.Save
         public int activeMemberIndex;
         public int gold;
         public List<CharacterSave> party = new List<CharacterSave>();
+
+        /// <summary>Timed spell effects on the whole party (Stone Ward, Wisp Light).</summary>
+        public List<PartyEffectSave> partyEffects = new List<PartyEffectSave>();
 
         /// <summary>Monsters of <see cref="sceneName"/>, keyed by SaveableId. Killed ones stay listed with dead = true.</summary>
         public List<MonsterSave> monsters = new List<MonsterSave>();
@@ -55,6 +59,26 @@ namespace Fangwood.Save
         public string shieldId;
         public List<string> inventoryItemIds = new List<string>();
         public List<string> knownSpellIds = new List<string>();
+        /// <summary>Empty in saves from before skills: the class starting skills are used.</summary>
+        public List<SkillSave> skills = new List<SkillSave>();
+        public int skillPoints;
+        public string quickSpellId;
+    }
+
+    [Serializable]
+    public class SkillSave
+    {
+        public string id;
+        public int rank;
+    }
+
+    [Serializable]
+    public class PartyEffectSave
+    {
+        /// <summary>The spell that made the effect; its definition says what the effect does.</summary>
+        public string spellId;
+        public float remaining;
+        public float magnitude;
     }
 
     [Serializable]
@@ -66,6 +90,9 @@ namespace Fangwood.Save
         public bool dead;
         public int hitPoints;
         public float x, y, z, yaw;
+        /// <summary>Seconds of Weaken left (0 = none) and its damage multiplier.</summary>
+        public float weakenRemaining;
+        public float weakenMultiplier = 1f;
     }
 
     /// <summary>

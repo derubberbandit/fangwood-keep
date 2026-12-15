@@ -19,6 +19,7 @@ namespace Fangwood.Audio
         public AudioClip monsterAttack;
         public AudioClip partyHit;
         public AudioClip levelUp;
+        public AudioClip spellCast;
         [Range(0f, 1f)] public float volume = 0.6f;
 
         private AudioSource source;
@@ -37,6 +38,7 @@ namespace Fangwood.Audio
             monsterAttack = monsterAttack != null ? monsterAttack : Tone("MonsterAttack", 0.15f, 140f, 260f, 0.7f, true);
             partyHit = partyHit != null ? partyHit : Tone("PartyHit", 0.18f, 160f, 70f, 1f, true);
             levelUp = levelUp != null ? levelUp : Tone("LevelUp", 0.5f, 440f, 880f, 0.5f, false);
+            spellCast = spellCast != null ? spellCast : Tone("SpellCast", 0.35f, 600f, 1400f, 0.15f, false);
         }
 
         private void OnEnable()
@@ -44,6 +46,7 @@ namespace Fangwood.Audio
             CombatEvents.PartyAttackSwung += PlaySwing;
             CombatEvents.AttackMissed += PlayMiss;
             CombatEvents.MonsterAttackSwung += PlayMonsterAttack;
+            CombatEvents.SpellCast += PlaySpellCast;
             MonsterHealth.AnyDamaged += OnMonsterDamaged;
             MonsterHealth.AnyDied += OnMonsterDied;
         }
@@ -63,6 +66,7 @@ namespace Fangwood.Audio
             CombatEvents.PartyAttackSwung -= PlaySwing;
             CombatEvents.AttackMissed -= PlayMiss;
             CombatEvents.MonsterAttackSwung -= PlayMonsterAttack;
+            CombatEvents.SpellCast -= PlaySpellCast;
             MonsterHealth.AnyDamaged -= OnMonsterDamaged;
             MonsterHealth.AnyDied -= OnMonsterDied;
             if (subscribedParty != null)
@@ -77,6 +81,7 @@ namespace Fangwood.Audio
         private void PlaySwing() => Play(partySwing);
         private void PlayMiss() => Play(miss);
         private void PlayMonsterAttack() => Play(monsterAttack);
+        private void PlaySpellCast() => Play(spellCast);
         private void OnMonsterDamaged(MonsterHealth m, int amount) => Play(monsterHit);
         private void OnMonsterDied(MonsterHealth m) => Play(monsterDeath);
         private void OnPartyDamaged(int index, int amount) => Play(partyHit);

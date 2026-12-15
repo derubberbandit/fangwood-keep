@@ -24,6 +24,9 @@ namespace Fangwood.Core
             var input = GameInput.Instance;
             if (input != null && input.WasPressed(input.ToggleTurnBased))
                 SetMode(IsTurnBased ? GameMode.RealTime : GameMode.TurnBased);
+
+            // Real Time: timed effects run on the frame clock. Turn Based: CombatTurnManager advances GameClock.
+            if (!IsTurnBased) GameClock.Advance(Time.deltaTime);
         }
 
         public void SetMode(GameMode mode)

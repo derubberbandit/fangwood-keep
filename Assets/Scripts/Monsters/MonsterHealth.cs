@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Fangwood.Core;
 using Fangwood.Data;
 using UnityEngine;
 
@@ -39,6 +40,13 @@ namespace Fangwood.Monsters
         public event Action<int> Damaged;
         public event Action Died;
 
+        /// <summary>Seconds of Weaken left (game time). While above 0 this monster's damage is multiplied.</summary>
+        public float WeakenRemaining { get; private set; }
+        private float weakenMultiplier = 1f;
+        public bool IsWeakened => WeakenRemaining > 0f;
+        /// <summary>Multiplier for damage this monster deals (1 = normal).</summary>
+        public float DamageMultiplier => IsWeakened ? weakenMultiplier : 1f;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
@@ -54,8 +62,42 @@ namespace Fangwood.Monsters
             CurrentHitPoints = MaxHitPoints;
         }
 
-        private void OnEnable() { if (!IsDead && !living.Contains(this)) living.Add(this); }
-        private void OnDisable() => living.Remove(this);
+        private void OnEnable()
+        {
+            if (!IsDead && !living.Contains(this)) living.Add(this);
+            GameClock.Advanced += OnGameClock;
+        }
+
+        private void OnDisable()
+        {
+            living.Remove(this);
+            GameClock.Advanced -= OnGameClock;
+        }
+
+        private void OnGameClock(float seconds)
+        {
+            if (WeakenRemaining <= 0f) return;
+            WeakenRemaining = Mathf.Max(0f, WeakenRemaining - seconds);
+            if (WeakenRemaining <= 0f && !IsDead) Debug.Log($"{DisplayName} is no longer weakened.");
+        }
+
+        /// <summary>Weakens the monster: its damage is multiplied for the duration. A new Weaken replaces the old one.</summary>
+        public void ApplyWeaken(float multiplier, float duration)
+        {
+            if (IsDead || duration <= 0f) return;
+            weakenMultiplier = Mathf.Clamp01(multiplier);
+            WeakenRemaining = duration;
+        }
+
+        /// <summary>Weaken from a save file.</summary>
+        public void RestoreWeaken(float remaining, float multiplier)
+        {
+            WeakenRemaining = 0f;
+            weakenMultiplier = 1f;
+            if (remaining > 0f) ApplyWeaken(multiplier, remaining);
+        }
+
+        public float WeakenMultiplierForSave => weakenMultiplier;
 
         public void TakeDamage(int amount)
         {

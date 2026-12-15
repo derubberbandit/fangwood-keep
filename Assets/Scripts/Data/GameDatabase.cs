@@ -14,6 +14,7 @@ namespace Fangwood.Data
         public List<ItemDefinition> items = new List<ItemDefinition>();
         public List<SpellDefinition> spells = new List<SpellDefinition>();
         public List<MonsterDefinition> monsters = new List<MonsterDefinition>();
+        public List<SkillDefinition> skills = new List<SkillDefinition>();
 
         private Dictionary<string, GameDataAsset> byId;
 
@@ -27,11 +28,12 @@ namespace Fangwood.Data
         public void BuildIndex()
         {
             byId = new Dictionary<string, GameDataAsset>();
-            Add(classes); Add(items); Add(spells); Add(monsters);
+            Add(classes); Add(items); Add(spells); Add(monsters); Add(skills);
         }
 
         private void Add<T>(List<T> list) where T : GameDataAsset
         {
+            if (list == null) return;
             foreach (var asset in list)
             {
                 if (asset == null) continue;

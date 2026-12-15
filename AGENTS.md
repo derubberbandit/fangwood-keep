@@ -110,10 +110,13 @@ Ported from the prototype (Atom "party and combat core", 2026-12-15) and reorgan
 - `Party/PartyMember` — runtime character built from a `CharacterClassDefinition` (implements `ICombatant`, XP/levels, save/load). `Party/PartyManager` — the party, selection, damage, XP on monster death, gold, events.
 - `Monsters/MonsterHealth` (two-stage death, `Living` registry, events), `MonsterAI` (`ICombatant`, RT pursuit, animated TB moves), `MonsterVisual` (bob, lunge, compress+red hit, sink/fade death), `BillboardSprite`, `PlaceholderSprites` (generated silhouette).
 - `World/FirstPersonController`, `Audio/CombatAudio` (event-driven, generated placeholder tones), `UI/PlayerHUD` (built in code).
-- `Editor/TestRoomBuilder` — menu **Fangwood > Build Test Room** creates starter data and the TestRoom scene.
+- `Editor/TestRoomBuilder` — menu **Fangwood > Build Test Room** creates starter data and the TestRoom scene. `Editor/StarterSkills` holds the starter skills, spells and class skill access (fills empty lists on existing assets, never overwrites tuning).
+- Skills (Atom "spells and skills", 2026-12-15): `Data/SkillDefinition` (category, when its bonus applies, per-rank bonuses for each mastery tier), `CharacterClassDefinition.skills` (learnable skills, best mastery, starting rank), `ItemDefinition.skill`. Runtime: `Party/CharacterSkills` (ranks + unspent points), `Party/SkillRules` (pure: mastery at ranks 4/7/10 capped by class, raise cost = next rank, 5 points per level, `SkillBonuses`). `PartyMember` folds skill bonuses into attack rating, melee damage, AC, attack recovery, max HP/SP and XP.
+- Magic: `Data/SpellDefinition` (school skill, required mastery, SP cost, recovery, targeting, effect, rank scaling), `Magic/SpellRules` (pure), `Magic/SpellCaster` (on the party rig; a cast is an action: SP + recovery, completes the TB turn, hostile spells with no valid target still go off), `Magic/SpellProjectile` (placeholder bolt; TB waits for its flight via `CombatTurnManager.CompletePartyAction(extraPresentation)`). Timed effects run on `Core/GameClock` (frame time in RT, initiative time in TB): party effects in `PartyManager.Effects`, monster Weaken in `MonsterHealth`.
+- `UI/GameMenu` base (blocks gameplay input and pauses RT via `Core/GamePause`), `UI/SpellbookUI` (C), `UI/SkillsUI` (K).
 - Tests: `Assets/Tests/EditMode` (timeline invariants, formulas, party/XP/save round trip).
 
-Not yet ported from the prototype: ranged weapons/projectiles, spells and spellbook, skills, inventory grid UI, character sheet, corpse loot, directional sprite animation, doors/torches/villagers/house screens, party threat indicator.
+Not yet ported from the prototype: ranged weapons/projectiles, inventory grid UI, character sheet, corpse loot, directional sprite animation, doors/torches/villagers/house screens, party threat indicator.
 
 ## Planned early
 
@@ -146,6 +149,8 @@ Current visual preference:
 - Page Up/Page Down: vertical look
 - Insert: recenter vertical look
 - E: interact (new in this repo; placeholder binding)
+- S: cast the active member's quick spell (TB: the member whose turn it is)
+- C: spellbook (cast, or set the quick spell); K: skills screen (spend skill points); Esc closes either. Menus pause Real Time.
 - Mouse left click: manually select a monster
 - Mouse remains visible/free in the Might & Magic style
 
@@ -157,7 +162,7 @@ Verify current bindings in code before modifying them.
 - Do not introduce "everyone acts once per round" unless explicitly requested.
 - Do not make holding A process the whole action queue in a split second.
 - Do not tie presentation delays directly to initiative/recovery values.
-- Do not make invalid attacks free.
+- Do not make invalid attacks free. The same goes for hostile spells: no target still spends SP and recovery.
 - Do not teleport monsters during turn-based movement.
 - Do not require a mouse-lock FPS control scheme unless explicitly requested.
 - Do not silently replace the old-school party-RPG feel with modern action-RPG conventions.

@@ -13,6 +13,24 @@ namespace Fangwood.Party
     {
         public string name = "Adventurer";
         public CharacterClassDefinition characterClass;
+        [Tooltip("Extra unspent skill points at the start (testing convenience).")]
+        [Min(0)] public int bonusSkillPoints;
+    }
+
+    /// <summary>A timed spell effect on the whole party, such as Stone Ward (AC) or Wisp Light.</summary>
+    public class PartyEffect
+    {
+        public SpellDefinition Spell { get; }
+        public float Remaining { get; internal set; }
+        public float Magnitude { get; }
+        public SpellEffect Kind => Spell.effect;
+
+        public PartyEffect(SpellDefinition spell, float remaining, float magnitude)
+        {
+            Spell = spell;
+            Remaining = remaining;
+            Magnitude = magnitude;
+        }
     }
 
     /// <summary>
@@ -30,6 +48,12 @@ namespace Fangwood.Party
         [SerializeField, Min(0)] private int gold;
 
         private readonly List<PartyMember> members = new List<PartyMember>();
+        private readonly List<PartyEffect> effects = new List<PartyEffect>();
+
+        /// <summary>Active timed party effects. Durations run on GameClock.</summary>
+        public IReadOnlyList<PartyEffect> Effects => effects;
+        /// <summary>Raised when a party effect starts, is replaced or runs out.</summary>
+        public event Action EffectsChanged;
 
         public IReadOnlyList<PartyMember> Members => members;
         public int ActiveMemberIndex { get; private set; }
@@ -54,8 +78,17 @@ namespace Fangwood.Party
 
         private void OnDestroy() { if (Instance == this) Instance = null; }
 
-        private void OnEnable() => MonsterHealth.AnyDied += OnMonsterDied;
-        private void OnDisable() => MonsterHealth.AnyDied -= OnMonsterDied;
+        private void OnEnable()
+        {
+            MonsterHealth.AnyDied += OnMonsterDied;
+            GameClock.Advanced += TickEffects;
+        }
+
+        private void OnDisable()
+        {
+            MonsterHealth.AnyDied -= OnMonsterDied;
+            GameClock.Advanced -= TickEffects;
+        }
 
         private void OnMonsterDied(MonsterHealth monster)
         {
@@ -72,7 +105,9 @@ namespace Fangwood.Party
             foreach (var setup in startingParty)
             {
                 if (setup == null || setup.characterClass == null) continue;
-                members.Add(new PartyMember(setup.name, setup.characterClass));
+                var member = new PartyMember(setup.name, setup.characterClass);
+                member.Skills.AddPoints(setup.bonusSkillPoints);
+                members.Add(member);
             }
 
             if (members.Count == 0)
@@ -91,6 +126,7 @@ namespace Fangwood.Party
             gold = Mathf.Max(0, newGold);
             ActiveMemberIndex = 0;
             IsDefeated = members.TrueForAll(m => m.IsDead);
+            OnEffectsChanged(); // new members pick up the party's AC effects
             GoldChanged?.Invoke(gold);
         }
 
@@ -206,6 +242,76 @@ namespace Fangwood.Party
                 }
             }
             ExperienceAwarded?.Invoke(total, living.Count);
+        }
+
+        /// <summary>The living member missing the largest share of HP, or null if nobody is hurt.</summary>
+        public PartyMember MostInjuredMember()
+        {
+            PartyMember best = null;
+            float bestFraction = 1f;
+            foreach (var member in members)
+            {
+                if (member.IsDead || member.CurrentHitPoints >= member.MaxHitPoints) continue;
+                float fraction = (float)member.CurrentHitPoints / Mathf.Max(1, member.MaxHitPoints);
+                if (best == null || fraction < bestFraction)
+                {
+                    best = member;
+                    bestFraction = fraction;
+                }
+            }
+            return best;
+        }
+
+        // ---------- timed party effects ----------
+
+        /// <summary>Starts a party effect. Casting the same spell again replaces (refreshes) it.</summary>
+        public void ApplyEffect(SpellDefinition spell, float duration, float magnitude)
+        {
+            if (spell == null || duration <= 0f) return;
+            effects.RemoveAll(e => e.Spell == spell);
+            effects.Add(new PartyEffect(spell, duration, magnitude));
+            OnEffectsChanged();
+        }
+
+        /// <summary>Replaces all effects (save/load).</summary>
+        public void SetEffects(IEnumerable<PartyEffect> restored)
+        {
+            effects.Clear();
+            if (restored != null)
+                foreach (var effect in restored)
+                    if (effect != null && effect.Spell != null && effect.Remaining > 0f) effects.Add(effect);
+            OnEffectsChanged();
+        }
+
+        /// <summary>Strongest active magnitude of a kind (effects of one kind don't stack), 0 if none.</summary>
+        public float EffectMagnitude(SpellEffect kind)
+        {
+            float best = 0f;
+            foreach (var effect in effects)
+                if (effect.Kind == kind && effect.Magnitude > best) best = effect.Magnitude;
+            return best;
+        }
+
+        private void TickEffects(float seconds)
+        {
+            if (effects.Count == 0) return;
+            bool expired = false;
+            for (int i = effects.Count - 1; i >= 0; i--)
+            {
+                effects[i].Remaining -= seconds;
+                if (effects[i].Remaining > 0f) continue;
+                CombatEvents.RaiseLog($"{effects[i].Spell.DisplayName} fades.");
+                effects.RemoveAt(i);
+                expired = true;
+            }
+            if (expired) OnEffectsChanged();
+        }
+
+        private void OnEffectsChanged()
+        {
+            int armor = Mathf.RoundToInt(EffectMagnitude(SpellEffect.ArmorClass));
+            foreach (var member in members) member.TemporaryArmorClass = armor;
+            EffectsChanged?.Invoke();
         }
 
         public void AddGold(int amount)

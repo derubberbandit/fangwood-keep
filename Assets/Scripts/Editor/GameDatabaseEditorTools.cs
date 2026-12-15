@@ -16,9 +16,10 @@ namespace Fangwood.Editor
             db.items = FindAll<ItemDefinition>();
             db.spells = FindAll<SpellDefinition>();
             db.monsters = FindAll<MonsterDefinition>();
+            db.skills = FindAll<SkillDefinition>();
             db.BuildIndex();
             EditorUtility.SetDirty(db);
-            Debug.Log($"GameDatabase: {db.classes.Count} classes, {db.items.Count} items, {db.spells.Count} spells, {db.monsters.Count} monsters.");
+            Debug.Log($"GameDatabase: {db.classes.Count} classes, {db.items.Count} items, {db.spells.Count} spells, {db.monsters.Count} monsters, {db.skills.Count} skills.");
         }
 
         private static List<T> FindAll<T>() where T : ScriptableObject
