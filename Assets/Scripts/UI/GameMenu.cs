@@ -32,6 +32,8 @@ namespace Fangwood.UI
         protected abstract void Build();
         /// <summary>Who to show when the menu opens.</summary>
         protected virtual PartyMember DefaultMember(PartyManager party) => party.ActiveMember;
+        /// <summary>Called just before the menu closes (e.g. to put back an item held on the cursor).</summary>
+        protected virtual void OnClosing() { }
 
         protected virtual void Update()
         {
@@ -68,6 +70,7 @@ namespace Fangwood.UI
         public void Close()
         {
             if (!IsOpen) return;
+            OnClosing();
             IsOpen = false;
             if (openMenu == this) openMenu = null;
             GameInput.UnblockGameplay();

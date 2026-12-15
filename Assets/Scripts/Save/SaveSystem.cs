@@ -80,6 +80,21 @@ namespace Fangwood.Save
                 foreach (var monster in data.monsters)
                     if (monster != null) { monster.weakenRemaining = 0f; monster.weakenMultiplier = 1f; }
 
+            // 3 -> 4: backpacks and pickups. Any ids in the old inventoryItemIds list become backpack items placed
+            // wherever they fit (x/y -1). A missing pickups list means pickups keep their scene state.
+            if (data.pickups == null) data.pickups = new List<PickupSave>();
+            foreach (var pickup in data.pickups)
+                if (pickup != null && pickup.itemIds == null) pickup.itemIds = new List<string>();
+            foreach (var character in data.party)
+            {
+                if (character == null) continue;
+                if (character.inventory == null) character.inventory = new List<InventoryItemSave>();
+                if (data.version < 4 && character.inventoryItemIds != null)
+                    foreach (var id in character.inventoryItemIds)
+                        if (!string.IsNullOrEmpty(id)) character.inventory.Add(new InventoryItemSave { id = id });
+                character.inventoryItemIds = new List<string>();
+            }
+
             data.version = SaveData.CurrentVersion;
             return true;
         }

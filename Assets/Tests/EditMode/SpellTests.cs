@@ -194,7 +194,7 @@ namespace Fangwood.Tests
                               "\"monsters\":[{\"id\":\"testroom.rat.1\",\"hitPoints\":3}]}";
             var data = SaveSystem.FromJson(v2);
             Assert.IsNotNull(data);
-            Assert.AreEqual(3, data.version);
+            Assert.AreEqual(SaveData.CurrentVersion, data.version);
             Assert.AreEqual(0f, data.monsters[0].weakenRemaining);
             Assert.AreEqual(1f, data.monsters[0].weakenMultiplier);
             Assert.IsNotNull(data.partyEffects);

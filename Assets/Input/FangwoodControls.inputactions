@@ -489,6 +489,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "Inventory",
+                    "type": "Button",
+                    "id": "12026de3-875f-478a-8c92-28cbbbc0ced9",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "CloseMenu",
                     "type": "Button",
                     "id": "10bca75a-1c48-4551-bfa6-6d82839ea609",
@@ -738,6 +747,17 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Skills",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "6a5dd973-ece3-4a8b-b6e9-30b78d886e64",
+                    "path": "<Keyboard>/i",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Inventory",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

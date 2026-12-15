@@ -14,11 +14,13 @@ namespace Fangwood.Save
     /// 1 - party, position/yaw, gold (skeleton).
     /// 2 - adds save time/label, camera pitch, active member, character attributes, monsters, world flags.
     /// 3 - adds character skills, skill points, known spells, quick spell, party effects, monster weaken.
+    /// 4 - adds character backpacks (item id + grid cell; replaces the never-used inventoryItemIds) and
+    ///     world pickups (loot piles and placed items with what is left in them).
     /// </summary>
     [Serializable]
     public class SaveData
     {
-        public const int CurrentVersion = 3;
+        public const int CurrentVersion = 4;
 
         public int version = CurrentVersion;
         /// <summary>UTC time the save was written, ISO 8601 ("o" format).</summary>
@@ -41,6 +43,30 @@ namespace Fangwood.Save
 
         /// <summary>Everything else that changes in the world (doors, chests, quest flags), keyed by stable id.</summary>
         public WorldState world = new WorldState();
+
+        /// <summary>
+        /// Pickups of <see cref="sceneName"/>: every pickup placed in the scene (empty = taken) and every loot pile
+        /// dropped during play.
+        /// </summary>
+        public List<PickupSave> pickups = new List<PickupSave>();
+    }
+
+    [Serializable]
+    public class InventoryItemSave
+    {
+        public string id;
+        /// <summary>Top-left grid cell. -1 means "anywhere it fits".</summary>
+        public int x = -1, y = -1;
+    }
+
+    [Serializable]
+    public class PickupSave
+    {
+        /// <summary>SaveableId of a pickup placed in the scene. Empty for a loot pile dropped during play.</summary>
+        public string id;
+        public float x, y, z;
+        public int gold;
+        public List<string> itemIds = new List<string>();
     }
 
     [Serializable]
@@ -57,6 +83,9 @@ namespace Fangwood.Save
         public string weaponId;
         public string armorId;
         public string shieldId;
+        /// <summary>The backpack (version 4+).</summary>
+        public List<InventoryItemSave> inventory = new List<InventoryItemSave>();
+        /// <summary>Version 1-3 placeholder that nothing ever filled. Read only by migration.</summary>
         public List<string> inventoryItemIds = new List<string>();
         public List<string> knownSpellIds = new List<string>();
         /// <summary>Empty in saves from before skills: the class starting skills are used.</summary>

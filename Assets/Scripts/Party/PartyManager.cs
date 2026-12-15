@@ -95,8 +95,7 @@ namespace Fangwood.Party
             var definition = monster.definition;
             if (definition == null) return;
             AwardExperience(definition.experience);
-            if (definition.goldMax > 0)
-                AddGold(GameRandom.Source.Range(definition.goldMin, definition.goldMax + 1));
+            // Gold and items are dropped as a loot pile by Items.LootManager.
         }
 
         private void BuildParty()
@@ -312,6 +311,21 @@ namespace Fangwood.Party
             int armor = Mathf.RoundToInt(EffectMagnitude(SpellEffect.ArmorClass));
             foreach (var member in members) member.TemporaryArmorClass = armor;
             EffectsChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// Puts an item in a backpack: the active member's first, then the others in party order.
+        /// Returns who took it, or null if nobody has room.
+        /// </summary>
+        public PartyMember GiveItem(ItemDefinition item)
+        {
+            if (item == null || members.Count == 0) return null;
+            for (int offset = 0; offset < members.Count; offset++)
+            {
+                var member = members[(Mathf.Max(0, ActiveMemberIndex) + offset) % members.Count];
+                if (member.Inventory.TryAdd(item) != null) return member;
+            }
+            return null;
         }
 
         public void AddGold(int amount)

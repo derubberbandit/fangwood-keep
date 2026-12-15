@@ -4,6 +4,7 @@ using Fangwood.Audio;
 using Fangwood.Combat;
 using Fangwood.Core;
 using Fangwood.Data;
+using Fangwood.Items;
 using Fangwood.Magic;
 using Fangwood.Monsters;
 using Fangwood.Party;
@@ -41,7 +42,7 @@ namespace Fangwood.Editor
 
             var content = CreateStarterContent();
             BuildScene(content);
-            Debug.Log("Fangwood: Test Room built. Press Play. Arrows move, A attacks, S quick-casts, C spellbook, K skills, Enter toggles turn-based, Space waits, F5/F9 quick save/load.");
+            Debug.Log("Fangwood: Test Room built. Press Play. Arrows move, A attacks, S quick-casts, C spellbook, K skills, I inventory, E takes loot, Enter toggles turn-based, Space waits, F5/F9 quick save/load.");
         }
 
         // ---------------------------------------------------------------- content
@@ -50,6 +51,7 @@ namespace Fangwood.Editor
         {
             public CharacterClassDefinition fighter, cleric, rogue, mage;
             public MonsterDefinition skeleton, rat;
+            public ItemDefinition tonic, draught, blade, jerkin, buckler;
             public GameDatabase database;
         }
 
@@ -66,6 +68,17 @@ namespace Fangwood.Editor
             var kite = Wearable("Kite Shield", ItemType.Shield, 5, 2, 3);
             var round = Wearable("Round Shield", ItemType.Shield, 3, 2, 2);
 
+            // Loot and pickups (original names).
+            var tonic = Potion("Redroot Tonic", 15, 0, 20, "A bitter red brew of boiled root and honey. Knits small wounds closed.");
+            var draught = Potion("Mossglass Draught", 0, 10, 30, "Pale green and faintly cold. Clears the head and refills a caster's reserves.");
+            var blade = Weapon("Gravewarden Blade", 1, 6, 3, 1.0f, 1, 4);
+            Describe(blade, "A long blade of dark iron, taken from a barrow's guardian. Heavier in the hand than it looks.");
+            var jerkin = Wearable("Brackenhide Jerkin", ItemType.Armor, 7, 2, 3);
+            Describe(jerkin, "Boiled leather stitched over a padded coat, stained with fern sap.");
+            var buckler = Wearable("Ashwood Buckler", ItemType.Shield, 4, 2, 2);
+            Describe(buckler, "A small round shield of ash planks bound in iron.");
+            var dust = Misc("Grave Dust", 5, "A pouch of grey dust from a skeleton's joints. Some alchemist might pay for it.");
+
             var skills = StarterSkills.Create();
             SetItemSkill(longsword, skills["Sword"]);
             SetItemSkill(mace, skills["Mace"]);
@@ -76,6 +89,12 @@ namespace Fangwood.Editor
             SetItemSkill(leather, skills["Leather"]);
             SetItemSkill(kite, skills["Shield"]);
             SetItemSkill(round, skills["Shield"]);
+            SetItemSkill(blade, skills["Sword"]);
+            SetItemSkill(jerkin, skills["Leather"]);
+            SetItemSkill(buckler, skills["Shield"]);
+            SetValue(longsword, 50); SetValue(mace, 40); SetValue(dagger, 20); SetValue(staff, 15);
+            SetValue(plate, 300); SetValue(chain, 150); SetValue(leather, 40); SetValue(robes, 10);
+            SetValue(kite, 80); SetValue(round, 35); SetValue(blade, 180); SetValue(jerkin, 90); SetValue(buckler, 60);
             var spells = StarterSkills.CreateSpells(skills);
 
             var c = new StarterContent
@@ -93,6 +112,14 @@ namespace Fangwood.Editor
                 rat = Monster("Giant Rat", level: 1, hp: 5, ac: 2, dice: 1, sides: 2, reaction: 0.5f, recovery: 0.8f,
                     speed: 3f, xp: 20, color: new Color(0.45f, 0.32f, 0.22f), height: 0.8f),
             };
+
+            c.tonic = tonic; c.draught = draught; c.blade = blade; c.jerkin = jerkin; c.buckler = buckler;
+            FillStartingItems(c.fighter, tonic, tonic);
+            FillStartingItems(c.cleric, tonic, tonic);
+            FillStartingItems(c.rogue, tonic);
+            FillStartingItems(c.mage, tonic, draught);
+            FillLoot(c.skeleton, 4, 14, (tonic, 40f), (dust, 30f), (blade, 10f));
+            FillLoot(c.rat, 0, 3, (tonic, 15f));
 
             StarterSkills.FillClass(c.fighter, skills, null,
                 ("Sword", SkillMastery.Grandmaster, 1), ("Plate", SkillMastery.Grandmaster, 1), ("Shield", SkillMastery.Master, 1),
@@ -134,6 +161,64 @@ namespace Fangwood.Editor
                 i.width = w;
                 i.height = h;
             });
+
+        private static ItemDefinition Potion(string name, int hp, int sp, int value, string description) =>
+            LoadOrCreate<ItemDefinition>($"{DataRoot}/Items/{name}.asset", name, i =>
+            {
+                i.type = ItemType.Potion;
+                i.restoreHitPoints = hp;
+                i.restoreSpellPoints = sp;
+                i.value = value;
+                i.width = 1;
+                i.height = 1;
+            }, description);
+
+        private static ItemDefinition Misc(string name, int value, string description) =>
+            LoadOrCreate<ItemDefinition>($"{DataRoot}/Items/{name}.asset", name, i =>
+            {
+                i.type = ItemType.Misc;
+                i.value = value;
+            }, description);
+
+        /// <summary>Sets a description only if the asset has none (keeps hand-written text).</summary>
+        private static void Describe(ItemDefinition item, string description)
+        {
+            var so = new SerializedObject(item);
+            var prop = so.FindProperty("description");
+            if (!string.IsNullOrEmpty(prop.stringValue)) return;
+            prop.stringValue = description;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Gives starter items a price once (the default is 1); hand-set values are kept.</summary>
+        private static void SetValue(ItemDefinition item, int value)
+        {
+            if (item.value != 1) return;
+            item.value = value;
+            EditorUtility.SetDirty(item);
+        }
+
+        private static void FillStartingItems(CharacterClassDefinition c, params ItemDefinition[] items)
+        {
+            if (c.startingItems != null && c.startingItems.Count > 0) return; // keep hand-set kits
+            c.startingItems = new List<ItemDefinition>(items);
+            EditorUtility.SetDirty(c);
+        }
+
+        private static void FillLoot(MonsterDefinition m, int goldMin, int goldMax, params (ItemDefinition item, float chance)[] drops)
+        {
+            if (m.goldMax <= 0)
+            {
+                m.goldMin = goldMin;
+                m.goldMax = goldMax;
+            }
+            if (m.loot == null || m.loot.Count == 0)
+            {
+                m.loot = new List<LootDrop>();
+                foreach (var d in drops) m.loot.Add(new LootDrop { item = d.item, chancePercent = d.chance });
+            }
+            EditorUtility.SetDirty(m);
+        }
 
         private static ItemDefinition Wearable(string name, ItemType type, int ac, int w, int h) =>
             LoadOrCreate<ItemDefinition>($"{DataRoot}/Items/{name}.asset", name, i =>
@@ -263,6 +348,8 @@ namespace Fangwood.Editor
             systems.AddComponent<PlayerHUD>();
             systems.AddComponent<SpellbookUI>();
             systems.AddComponent<SkillsUI>();
+            systems.AddComponent<InventoryUI>();
+            systems.AddComponent<LootManager>();
             systems.AddComponent<SaveManager>().database = content.database;
 
             var eventSystem = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -301,6 +388,12 @@ namespace Fangwood.Editor
             SpawnMonster(monsters.transform, content.skeleton, new Vector3(3, 0, 8), "testroom.skeleton.2");
             SpawnMonster(monsters.transform, content.rat, new Vector3(0, 0, 4), "testroom.rat.1");
 
+            var pickups = new GameObject("Pickups");
+            Pickup(pickups.transform, "testroom.pickup.tonic", new Vector3(1.5f, 0, -8f), 0, content.tonic);
+            Pickup(pickups.transform, "testroom.pickup.jerkin", new Vector3(-5.5f, 0, -1.5f), 0, content.jerkin);
+            Pickup(pickups.transform, "testroom.pickup.buckler", new Vector3(6f, 0, 3f), 25, content.buckler, content.draught);
+            Pickup(pickups.transform, "testroom.pickup.coins", new Vector3(-8f, 0, 10f), 40);
+
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
             Selection.activeGameObject = party;
@@ -326,6 +419,17 @@ namespace Fangwood.Editor
             billboard.transform.SetParent(root.transform, false);
             var sprite = new GameObject("Sprite", typeof(SpriteRenderer), typeof(MonsterVisual));
             sprite.transform.SetParent(billboard.transform, false);
+        }
+
+        private static void Pickup(Transform parent, string saveId, Vector3 position, int gold, params ItemDefinition[] items)
+        {
+            var go = new GameObject("Pickup " + saveId.Substring(saveId.LastIndexOf('.') + 1));
+            go.transform.SetParent(parent, false);
+            go.transform.position = position;
+            go.AddComponent<SaveableId>().SetId(saveId);
+            var pickup = go.AddComponent<WorldPickup>();
+            pickup.gold = gold;
+            pickup.items = new List<ItemDefinition>(items);
         }
 
         private static void Block(Transform parent, string name, Vector3 position, Vector3 size, Material material)

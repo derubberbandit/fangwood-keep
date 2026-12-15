@@ -114,9 +114,10 @@ Ported from the prototype (Atom "party and combat core", 2026-12-15) and reorgan
 - Skills (Atom "spells and skills", 2026-12-15): `Data/SkillDefinition` (category, when its bonus applies, per-rank bonuses for each mastery tier), `CharacterClassDefinition.skills` (learnable skills, best mastery, starting rank), `ItemDefinition.skill`. Runtime: `Party/CharacterSkills` (ranks + unspent points), `Party/SkillRules` (pure: mastery at ranks 4/7/10 capped by class, raise cost = next rank, 5 points per level, `SkillBonuses`). `PartyMember` folds skill bonuses into attack rating, melee damage, AC, attack recovery, max HP/SP and XP.
 - Magic: `Data/SpellDefinition` (school skill, required mastery, SP cost, recovery, targeting, effect, rank scaling), `Magic/SpellRules` (pure), `Magic/SpellCaster` (on the party rig; a cast is an action: SP + recovery, completes the TB turn, hostile spells with no valid target still go off), `Magic/SpellProjectile` (placeholder bolt; TB waits for its flight via `CombatTurnManager.CompletePartyAction(extraPresentation)`). Timed effects run on `Core/GameClock` (frame time in RT, initiative time in TB): party effects in `PartyManager.Effects`, monster Weaken in `MonsterHealth`.
 - `UI/GameMenu` base (blocks gameplay input and pauses RT via `Core/GamePause`), `UI/SpellbookUI` (C), `UI/SkillsUI` (K).
+- Inventory and loot (Atom "inventory and loot", 2026-12-15): `Items/InventoryGrid` + `ItemInstance` (pure: per-member 14x9 grid, items cover width x height cells, no overlap). `PartyMember.Inventory`, `CheckEquip`/`Equip`/`Unequip`/`TryEquipFromInventory`/`TryUnequipToInventory` (weapon, armor, shield slots; an item that names a skill needs rank 1+ in it), `CheckDrink`/`Drink` (potions: `ItemDefinition.restoreHitPoints/SpellPoints`). Gold is the shared `PartyManager.Gold`; `PartyManager.GiveItem` fills the active member's pack first. `Items/LootRules` (pure: gold range + independent chance per `MonsterDefinition.loot` entry). `Items/WorldPickup` (gold + items on the ground, trigger collider, placeholder box) and `Items/LootManager` (drops a pile where a monster dies, E takes the nearest pickup in front, left-click takes a clicked one, saves/restores pickups). `UI/InventoryUI` (I): stats, paperdoll, grid, hover inspect, pick-up/put-down with the cursor, right-click quick use. Drinking from the inventory is a free action for now.
 - Tests: `Assets/Tests/EditMode` (timeline invariants, formulas, party/XP/save round trip).
 
-Not yet ported from the prototype: ranged weapons/projectiles, inventory grid UI, character sheet, corpse loot, directional sprite animation, doors/torches/villagers/house screens, party threat indicator.
+Not yet ported from the prototype: ranged weapons/projectiles, character sheet, directional sprite animation, doors/torches/villagers/house screens, party threat indicator.
 
 ## Planned early
 
@@ -148,9 +149,9 @@ Current visual preference:
 - Arrow Left/Right: turn
 - Page Up/Page Down: vertical look
 - Insert: recenter vertical look
-- E: interact (new in this repo; placeholder binding)
 - S: cast the active member's quick spell (TB: the member whose turn it is)
-- C: spellbook (cast, or set the quick spell); K: skills screen (spend skill points); Esc closes either. Menus pause Real Time.
+- C: spellbook (cast, or set the quick spell); K: skills screen (spend skill points); I: inventory; Esc closes any of them. Menus pause Real Time.
+- E: take the nearest loot pile/pickup in front (within 3 m); left-clicking a pickup in reach takes it too.
 - Mouse left click: manually select a monster
 - Mouse remains visible/free in the Might & Magic style
 

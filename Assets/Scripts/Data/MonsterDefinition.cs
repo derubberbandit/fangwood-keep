@@ -29,9 +29,11 @@ namespace Fangwood.Data
 
         [Header("Rewards")]
         [Min(0)] public int experience = 40;
+        [Tooltip("Gold dropped on death, rolled between min and max (max 0 = none).")]
         [Min(0)] public int goldMin;
         [Min(0)] public int goldMax;
-        public List<ItemDefinition> possibleLoot = new List<ItemDefinition>();
+        [Tooltip("Each entry is rolled on its own, so a monster can drop several items or none.")]
+        public List<LootDrop> loot = new List<LootDrop>();
 
         [Header("Visuals")]
         [Tooltip("Optional sprite. When empty a generated placeholder silhouette in this colour is used.")]

@@ -1,12 +1,19 @@
 using System.Collections.Generic;
 using Fangwood.Combat;
 using Fangwood.Data;
+using Fangwood.Items;
 using UnityEngine;
 
 namespace Fangwood.Party
 {
     /// <summary>Why a spell can or can't be cast right now (ignoring turn order and targets).</summary>
     public enum SpellCastCheck { Ok, Dead, UnknownSpell, NoSchoolSkill, MasteryTooLow, NotEnoughSpellPoints }
+
+    /// <summary>Why an item can or can't be equipped.</summary>
+    public enum EquipCheck { Ok, Dead, NotEquippable, MissingSkill, NoRoomForOldItem }
+
+    /// <summary>Why a potion can or can't be drunk.</summary>
+    public enum DrinkCheck { Ok, Dead, NotConsumable, NothingToRestore }
 
     /// <summary>
     /// Runtime state of one party character, built from a CharacterClassDefinition.
@@ -30,6 +37,9 @@ namespace Fangwood.Party
         public ItemDefinition Shield { get; private set; }
 
         public CharacterSkills Skills { get; } = new CharacterSkills();
+
+        /// <summary>The character's backpack. Equipped items are not in it.</summary>
+        public InventoryGrid Inventory { get; } = new InventoryGrid();
 
         private readonly List<SpellDefinition> knownSpells = new List<SpellDefinition>();
         public IReadOnlyList<SpellDefinition> KnownSpells => knownSpells;
@@ -61,6 +71,10 @@ namespace Fangwood.Party
             if (classDefinition.startingSpells != null)
                 foreach (var spell in classDefinition.startingSpells)
                     LearnSpell(spell);
+
+            if (classDefinition.startingItems != null)
+                foreach (var item in classDefinition.startingItems)
+                    if (item != null) Inventory.TryAdd(item);
 
             CurrentHitPoints = MaxHitPoints;
             CurrentSpellPoints = MaxSpellPoints;
@@ -203,16 +217,129 @@ namespace Fangwood.Party
         public int SpellPower(SpellDefinition spell) =>
             spell == null ? 0 : spell.school == null ? 1 : Mathf.Max(1, SkillRank(spell.school));
 
+        // ---------- equipment and items ----------
+
+        public ItemDefinition Equipped(EquipSlot slot)
+        {
+            switch (slot)
+            {
+                case EquipSlot.Weapon: return Weapon;
+                case EquipSlot.Armor: return Armor;
+                case EquipSlot.Shield: return Shield;
+                default: return null;
+            }
+        }
+
+        /// <summary>
+        /// Can this character equip the item? Weapons, armor and shields that name a skill need that skill
+        /// (rank 1 or more), like the old games: no Plate without the Plate skill.
+        /// </summary>
+        public EquipCheck CheckEquip(ItemDefinition item)
+        {
+            if (IsDead) return EquipCheck.Dead;
+            if (item == null || !item.IsEquippable) return EquipCheck.NotEquippable;
+            if (item.skill != null && SkillRank(item.skill) <= 0) return EquipCheck.MissingSkill;
+            return EquipCheck.Ok;
+        }
+
+        /// <summary>Puts the item in its slot (after CheckEquip) and returns what was there, or null.</summary>
+        public ItemDefinition Equip(ItemDefinition item)
+        {
+            if (CheckEquip(item) != EquipCheck.Ok) return null;
+            var old = Equipped(item.Slot);
+            SetSlot(item.Slot, item);
+            return old;
+        }
+
+        /// <summary>Empties a slot and returns the item that was in it. Allowed for the dead (to strip their gear).</summary>
+        public ItemDefinition Unequip(EquipSlot slot)
+        {
+            var old = Equipped(slot);
+            SetSlot(slot, null);
+            return old;
+        }
+
+        private void SetSlot(EquipSlot slot, ItemDefinition item)
+        {
+            switch (slot)
+            {
+                case EquipSlot.Weapon: Weapon = item; break;
+                case EquipSlot.Armor: Armor = item; break;
+                case EquipSlot.Shield: Shield = item; break;
+                default: return;
+            }
+            // Equipment changes skill bonuses (and so max HP/SP); never leave current above max.
+            CurrentHitPoints = Mathf.Min(CurrentHitPoints, MaxHitPoints);
+            CurrentSpellPoints = Mathf.Min(CurrentSpellPoints, MaxSpellPoints);
+        }
+
+        /// <summary>
+        /// Equips an item from this character's backpack. The item it replaces goes into the backpack, where the
+        /// new item was if it fits there, otherwise anywhere it fits. If it fits nowhere nothing changes.
+        /// </summary>
+        public EquipCheck TryEquipFromInventory(ItemInstance item)
+        {
+            if (item == null || !Inventory.Contains(item)) return EquipCheck.NotEquippable;
+            var check = CheckEquip(item.Definition);
+            if (check != EquipCheck.Ok) return check;
+
+            var old = Equipped(item.Definition.Slot);
+            int x = item.X, y = item.Y;
+            Inventory.Remove(item);
+            if (old != null)
+            {
+                var oldInstance = new ItemInstance(old);
+                if (!Inventory.TryPlace(oldInstance, x, y) && !Inventory.TryAdd(oldInstance))
+                {
+                    Inventory.TryPlace(item, x, y); // put it back where it was
+                    return EquipCheck.NoRoomForOldItem;
+                }
+            }
+            Equip(item.Definition);
+            return EquipCheck.Ok;
+        }
+
+        /// <summary>Moves an equipped item into the backpack. False if the slot is empty or there is no room.</summary>
+        public bool TryUnequipToInventory(EquipSlot slot)
+        {
+            var item = Equipped(slot);
+            if (item == null || Inventory.TryAdd(item) == null) return false;
+            Unequip(slot);
+            return true;
+        }
+
+        public DrinkCheck CheckDrink(ItemDefinition item)
+        {
+            if (IsDead) return DrinkCheck.Dead;
+            if (item == null || !item.IsConsumable) return DrinkCheck.NotConsumable;
+            bool helpsHp = item.restoreHitPoints > 0 && CurrentHitPoints < MaxHitPoints;
+            bool helpsSp = item.restoreSpellPoints > 0 && CurrentSpellPoints < MaxSpellPoints;
+            return helpsHp || helpsSp ? DrinkCheck.Ok : DrinkCheck.NothingToRestore;
+        }
+
+        /// <summary>Applies a potion's effect (it does not touch any inventory). Returns HP restored, or -1 if it can't be drunk.</summary>
+        public int Drink(ItemDefinition item)
+        {
+            if (CheckDrink(item) != DrinkCheck.Ok) return -1;
+            int healed = Heal(item.restoreHitPoints);
+            CurrentSpellPoints = Mathf.Min(MaxSpellPoints, CurrentSpellPoints + item.restoreSpellPoints);
+            return healed;
+        }
+
         // ---------- actions ----------
 
+        private int MeleeDiceCount => Weapon != null ? Weapon.damageDiceCount : 1;
+        private int MeleeDiceSides => Weapon != null ? Weapon.damageDiceSides : 2;
+        private int MeleeDamageBonus =>
+            (Weapon != null ? Weapon.damageBonus : 0) + CombatFormulas.AttributeBonus(Attributes.might) + SkillBonuses.damage;
+
         /// <summary>Damage for a melee hit: weapon dice + weapon bonus + Might bonus + skill damage (unarmed 1d2).</summary>
-        public int RollMeleeDamage(IRandomSource random)
-        {
-            int count = Weapon != null ? Weapon.damageDiceCount : 1;
-            int sides = Weapon != null ? Weapon.damageDiceSides : 2;
-            int bonus = (Weapon != null ? Weapon.damageBonus : 0) + CombatFormulas.AttributeBonus(Attributes.might) + SkillBonuses.damage;
-            return CombatFormulas.RollDamage(random, count, sides, bonus);
-        }
+        public int RollMeleeDamage(IRandomSource random) =>
+            CombatFormulas.RollDamage(random, MeleeDiceCount, MeleeDiceSides, MeleeDamageBonus);
+
+        /// <summary>Lowest and highest melee damage with the current weapon (for the character screen).</summary>
+        public int MinMeleeDamage => Mathf.Max(1, MeleeDiceCount + MeleeDamageBonus);
+        public int MaxMeleeDamage => Mathf.Max(1, MeleeDiceCount * Mathf.Max(1, MeleeDiceSides) + MeleeDamageBonus);
 
         public void BeginRecovery(float seconds) => RecoveryRemaining = Mathf.Max(0.01f, seconds);
 
@@ -288,6 +415,8 @@ namespace Fangwood.Party
                 skillPoints = Skills.UnspentPoints,
                 quickSpellId = QuickSpell != null ? QuickSpell.Id : null,
             };
+            foreach (var item in Inventory.Items)
+                save.inventory.Add(new Save.InventoryItemSave { id = item.Definition.Id, x = item.X, y = item.Y });
             foreach (var entry in Skills.Entries)
                 save.skills.Add(new Save.SkillSave { id = entry.Skill.Id, rank = entry.Rank });
             foreach (var spell in knownSpells)
@@ -343,6 +472,23 @@ namespace Fangwood.Party
                 }
             }
             member.SetQuickSpell(database.Get<SpellDefinition>(save.quickSpellId));
+
+            // The saved backpack replaces the class's starting items. Items whose cell is taken or unknown (-1)
+            // go to the first free spot; ones that fit nowhere are reported and dropped.
+            member.Inventory.Clear();
+            if (save.inventory != null)
+            {
+                foreach (var entry in save.inventory)
+                {
+                    if (entry == null) continue;
+                    var definition = database.Get<ItemDefinition>(entry.id);
+                    WarnIfMissing(entry.id, definition, "item");
+                    if (definition == null) continue;
+                    var item = new ItemInstance(definition);
+                    if (!member.Inventory.TryPlace(item, entry.x, entry.y) && !member.Inventory.TryAdd(item))
+                        Debug.LogWarning($"{member.Name}'s backpack has no room for '{entry.id}' from the save; it is lost.");
+                }
+            }
 
             member.CurrentHitPoints = Mathf.Clamp(save.hitPoints, 0, member.MaxHitPoints);
             member.CurrentSpellPoints = Mathf.Clamp(save.spellPoints, 0, member.MaxSpellPoints);

@@ -352,7 +352,8 @@ Expected controls at this point:
 | Page Up / Page Down | Vertical look |
 | Insert | Recenter vertical look |
 | Left Mouse | Select monster |
-| E | Interact (new, placeholder) |
+| E | Take the nearest loot/pickup in front |
+| I | Inventory (Esc closes) |
 | F5 / F9 | Quick save / quick load |
 | Shift+F1 / F2 / F3 | Save to slot 1 / 2 / 3 |
 | Ctrl+F1 / F2 / F3 | Load slot 1 / 2 / 3 |
@@ -547,9 +548,10 @@ Later: learning new skills and masteries from trainers, spell scrolls/books, mor
 - XP and leveling: monsters grant XP (`MonsterDefinition.experience`), levels via `ExperienceTable`, MM-style training can come later.
 - Save/load (done, first version): `SaveManager` captures party (stats, HP/SP, XP/level, attributes, equipment ids, gold), position/facing, scene, monsters (alive/dead, HP, position) by `SaveableId`, and `WorldState` key/value flags into versioned JSON in `Application.persistentDataPath`. Loading reloads the scene, then applies the save; the game resumes in Real Time with recovery cleared. New systems with state should write to `SaveManager.Instance.World` or extend `SaveData` (bump `CurrentVersion`, add a step to `SaveSystem.Migrate`).
 
+### Inventory and loot (done, first version)
+Per-member 14x9 grid backpacks (items take width x height cells), weapon/armor/shield slots that feed the existing formulas (equipping needs the item's skill), shared party gold, monster loot tables (`MonsterDefinition.goldMin/goldMax/loot`) dropped as a pile on death instead of gold going straight to the purse, placed pickups, potions (Redroot Tonic heals, Mossglass Draught restores SP), hover inspect, save v4 (backpack cells, pickups). Later: ring/amulet/helm/boot slots, two-handed weapons, a ranged slot, shops (item `value`), identify/unidentified items, dragging potions onto portraits, whether drinking in combat should cost recovery.
+
 Later:
-- inventory/equipment (port the prototype's grid inventory onto `ItemDefinition`),
-- loot,
 - more monster types,
 - doors/interactions,
 - NPCs,

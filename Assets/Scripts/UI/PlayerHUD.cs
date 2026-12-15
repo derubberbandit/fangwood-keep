@@ -144,8 +144,7 @@ namespace Fangwood.UI
 
         private string DescribeEffects()
         {
-            if (party.Effects.Count == 0) return "";
-            var lines = new List<string>();
+            var lines = new List<string> { $"<color=#ffe080>Gold {party.Gold}</color>" };
             foreach (var effect in party.Effects)
                 lines.Add($"{effect.Spell.DisplayName} {effect.Remaining:0}s");
             return string.Join("\n", lines);

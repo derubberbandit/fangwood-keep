@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Fangwood.Combat;
 using Fangwood.Core;
 using Fangwood.Data;
+using Fangwood.Items;
 using Fangwood.Monsters;
 using Fangwood.Party;
 using Fangwood.World;
@@ -156,6 +157,7 @@ namespace Fangwood.Save
             }
 
             CaptureMonsters(data.monsters);
+            if (LootManager.Instance != null) LootManager.Instance.Capture(data.pickups);
             return data;
         }
 
@@ -213,6 +215,7 @@ namespace Fangwood.Save
         {
             ApplyParty(data);
             ApplyMonsters(data.monsters);
+            if (LootManager.Instance != null) LootManager.Instance.Apply(data.pickups, database);
             world = data.world != null ? data.world.Clone() : new WorldState();
         }
 
