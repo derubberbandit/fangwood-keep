@@ -51,3 +51,7 @@ crashlytics-build.properties
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Local-only placeholder art (never committed, never shipped). See AGENTS.md "Originality rule".
+/[Aa]ssets/_Placeholder/
+/[Aa]ssets/_Placeholder.meta

@@ -28,6 +28,9 @@ namespace Fangwood.Save
         public int experience;
         public int hitPoints;
         public int spellPoints;
+        public string weaponId;
+        public string armorId;
+        public string shieldId;
         public List<string> inventoryItemIds = new List<string>();
         public List<string> knownSpellIds = new List<string>();
     }

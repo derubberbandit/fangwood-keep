@@ -1,0 +1,308 @@
+using System.Collections.Generic;
+using System.IO;
+using Fangwood.Audio;
+using Fangwood.Combat;
+using Fangwood.Core;
+using Fangwood.Data;
+using Fangwood.Monsters;
+using Fangwood.Party;
+using Fangwood.UI;
+using Fangwood.World;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+
+namespace Fangwood.Editor
+{
+    /// <summary>
+    /// Fangwood > Build Test Room: creates starter content (classes, items, monsters, GameDatabase)
+    /// if missing, then (re)builds Assets/Scenes/TestRoom.unity with a walled arena, the party rig,
+    /// game systems and a few monsters. Safe to run again: existing data assets are kept as they are
+    /// (so your tuning survives); only the scene contents are regenerated.
+    /// </summary>
+    public static class TestRoomBuilder
+    {
+        private const string DataRoot = "Assets/Data";
+        private const string MaterialRoot = "Assets/Art/Materials";
+        private const string ScenePath = "Assets/Scenes/TestRoom.unity";
+        private const string ControlsPath = "Assets/Input/FangwoodControls.inputactions";
+
+        [MenuItem("Fangwood/Build Test Room")]
+        public static void Build()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+            var content = CreateStarterContent();
+            BuildScene(content);
+            Debug.Log("Fangwood: Test Room built. Press Play. Arrows move, A attacks, Enter toggles turn-based, Space waits.");
+        }
+
+        // ---------------------------------------------------------------- content
+
+        private class StarterContent
+        {
+            public CharacterClassDefinition fighter, cleric, rogue, mage;
+            public MonsterDefinition skeleton, rat;
+        }
+
+        private static StarterContent CreateStarterContent()
+        {
+            var longsword = Weapon("Longsword", 1, 5, 2, 1.0f, 1, 4);
+            var mace = Weapon("Mace", 1, 5, 1, 1.1f, 1, 3);
+            var dagger = Weapon("Dagger", 1, 4, 0, 0.8f, 1, 2);
+            var staff = Weapon("Staff", 1, 3, 0, 1.1f, 1, 4);
+            var plate = Wearable("Plate Armor", ItemType.Armor, 12, 3, 4);
+            var chain = Wearable("Chain Mail", ItemType.Armor, 8, 3, 3);
+            var leather = Wearable("Leather Armor", ItemType.Armor, 5, 2, 3);
+            var robes = Wearable("Robes", ItemType.Armor, 1, 2, 3);
+            var kite = Wearable("Kite Shield", ItemType.Shield, 5, 2, 3);
+            var round = Wearable("Round Shield", ItemType.Shield, 3, 2, 2);
+
+            var c = new StarterContent
+            {
+                fighter = Class("Fighter", new CharacterAttributes { might = 14, intellect = 8, personality = 8, endurance = 16, accuracy = 12, speed = 10, luck = 10 },
+                    SpellPointAttribute.None, 0, 175, longsword, plate, kite),
+                cleric = Class("Cleric", new CharacterAttributes { might = 10, intellect = 10, personality = 16, endurance = 12, accuracy = 10, speed = 8, luck = 10 },
+                    SpellPointAttribute.Personality, 20, 100, mace, chain, round),
+                rogue = Class("Rogue", new CharacterAttributes { might = 12, intellect = 10, personality = 8, endurance = 10, accuracy = 14, speed = 22, luck = 14 },
+                    SpellPointAttribute.None, 0, 100, dagger, leather, null),
+                mage = Class("Mage", new CharacterAttributes { might = 8, intellect = 18, personality = 10, endurance = 6, accuracy = 8, speed = 6, luck = 10 },
+                    SpellPointAttribute.Intellect, 20, 100, staff, robes, null),
+                skeleton = Monster("Skeleton", level: 3, hp: 12, ac: 6, dice: 1, sides: 4, reaction: 0.9f, recovery: 1.2f,
+                    speed: 2f, xp: 60, color: new Color(0.88f, 0.86f, 0.76f), height: 1.8f),
+                rat = Monster("Giant Rat", level: 1, hp: 5, ac: 2, dice: 1, sides: 2, reaction: 0.5f, recovery: 0.8f,
+                    speed: 3f, xp: 20, color: new Color(0.45f, 0.32f, 0.22f), height: 0.8f),
+            };
+
+            var database = LoadOrCreate<GameDatabase>($"{DataRoot}/GameDatabase.asset", "GameDatabase", null);
+            database.classes = FindAll<CharacterClassDefinition>();
+            database.items = FindAll<ItemDefinition>();
+            database.spells = FindAll<SpellDefinition>();
+            database.monsters = FindAll<MonsterDefinition>();
+            EditorUtility.SetDirty(database);
+            AssetDatabase.SaveAssets();
+            return c;
+        }
+
+        private static ItemDefinition Weapon(string name, int dice, int sides, int bonus, float recovery, int w, int h) =>
+            LoadOrCreate<ItemDefinition>($"{DataRoot}/Items/{name}.asset", name, i =>
+            {
+                i.type = ItemType.Weapon;
+                i.damageDiceCount = dice;
+                i.damageDiceSides = sides;
+                i.damageBonus = bonus;
+                i.recoveryMultiplier = recovery;
+                i.width = w;
+                i.height = h;
+            });
+
+        private static ItemDefinition Wearable(string name, ItemType type, int ac, int w, int h) =>
+            LoadOrCreate<ItemDefinition>($"{DataRoot}/Items/{name}.asset", name, i =>
+            {
+                i.type = type;
+                i.armorClass = ac;
+                i.width = w;
+                i.height = h;
+            });
+
+        private static CharacterClassDefinition Class(string name, CharacterAttributes attributes, SpellPointAttribute sp, int baseSp,
+            int targetWeight, ItemDefinition weapon, ItemDefinition armor, ItemDefinition shield) =>
+            LoadOrCreate<CharacterClassDefinition>($"{DataRoot}/Classes/{name}.asset", name, c =>
+            {
+                c.startingAttributes = attributes;
+                c.spellPointAttribute = sp;
+                c.baseSpellPoints = baseSp;
+                c.spellPointsPerLevel = baseSp > 0 ? 3 : 0;
+                c.targetWeight = targetWeight;
+                c.startingWeapon = weapon;
+                c.startingArmor = armor;
+                c.startingShield = shield;
+            });
+
+        private static MonsterDefinition Monster(string name, int level, int hp, int ac, int dice, int sides, float reaction, float recovery,
+            float speed, int xp, Color color, float height) =>
+            LoadOrCreate<MonsterDefinition>($"{DataRoot}/Monsters/{name}.asset", name, m =>
+            {
+                m.level = level;
+                m.hitPoints = hp;
+                m.armorClass = ac;
+                m.damageDiceCount = dice;
+                m.damageDiceSides = sides;
+                m.reactionTime = reaction;
+                m.recovery = recovery;
+                m.moveSpeed = speed;
+                m.experience = xp;
+                m.placeholderColor = color;
+                m.spriteHeight = height;
+            });
+
+        /// <summary>Loads an existing asset untouched, or creates it and runs setup once.</summary>
+        private static T LoadOrCreate<T>(string path, string displayName, System.Action<T> setup) where T : ScriptableObject
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (existing != null) return existing;
+
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var asset = ScriptableObject.CreateInstance<T>();
+            asset.name = displayName;
+            setup?.Invoke(asset);
+            AssetDatabase.CreateAsset(asset, path);
+            // Give GameDataAssets their display name and id.
+            if (asset is GameDataAsset)
+            {
+                var so = new SerializedObject(asset);
+                so.FindProperty("displayName").stringValue = displayName;
+                so.FindProperty("id").stringValue = IdFor(asset, displayName);
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+            return asset;
+        }
+
+        private static string IdFor(ScriptableObject asset, string displayName)
+        {
+            string prefix = asset is ItemDefinition ? "item" : asset is MonsterDefinition ? "monster" : asset is CharacterClassDefinition ? "class" : "data";
+            return prefix + "." + displayName.Trim().ToLowerInvariant().Replace(' ', '_');
+        }
+
+        private static List<T> FindAll<T>() where T : ScriptableObject
+        {
+            var list = new List<T>();
+            foreach (var guid in AssetDatabase.FindAssets("t:" + typeof(T).Name))
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<T>(AssetDatabase.GUIDToAssetPath(guid));
+                if (asset != null) list.Add(asset);
+            }
+            return list;
+        }
+
+        // ---------------------------------------------------------------- scene
+
+        private static void BuildScene(StarterContent content)
+        {
+            Scene scene = File.Exists(ScenePath)
+                ? EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single)
+                : EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+
+            // Keep lighting and post-processing; regenerate everything else.
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                if (root.GetComponent<Light>() != null || root.GetComponent<Volume>() != null) continue;
+                Object.DestroyImmediate(root);
+            }
+
+            var stone = Material("Stone", new Color(0.42f, 0.40f, 0.38f));
+            var floorMat = Material("Floor", new Color(0.30f, 0.27f, 0.22f));
+            var pillarMat = Material("Pillar", new Color(0.35f, 0.33f, 0.40f));
+
+            var level = new GameObject("Level");
+            Block(level.transform, "Floor", new Vector3(0, -0.5f, 0), new Vector3(30, 1, 30), floorMat);
+            Block(level.transform, "Wall N", new Vector3(0, 2, 15), new Vector3(30, 4, 1), stone);
+            Block(level.transform, "Wall S", new Vector3(0, 2, -15), new Vector3(30, 4, 1), stone);
+            Block(level.transform, "Wall E", new Vector3(15, 2, 0), new Vector3(1, 4, 30), stone);
+            Block(level.transform, "Wall W", new Vector3(-15, 2, 0), new Vector3(1, 4, 30), stone);
+            Block(level.transform, "Pillar A", new Vector3(-4, 1.5f, 0), new Vector3(1.5f, 3, 1.5f), pillarMat);
+            Block(level.transform, "Pillar B", new Vector3(4, 1.5f, 2), new Vector3(1.5f, 3, 1.5f), pillarMat);
+
+            var systems = new GameObject("Game Systems");
+            var input = systems.AddComponent<GameInput>();
+            var so = new SerializedObject(input);
+            so.FindProperty("actions").objectReferenceValue = AssetDatabase.LoadAssetAtPath<InputActionAsset>(ControlsPath);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            systems.AddComponent<GameModeManager>();
+            systems.AddComponent<CombatTurnManager>();
+            systems.AddComponent<AudioSource>();
+            systems.AddComponent<CombatAudio>();
+            systems.AddComponent<PlayerHUD>();
+
+            var eventSystem = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+
+            // Party rig: the CharacterController capsule is the party's body; the camera is its eyes.
+            var party = new GameObject("Party");
+            party.transform.position = new Vector3(0, 1f, -10f);
+            var cc = party.AddComponent<CharacterController>();
+            cc.height = 1.8f;
+            cc.radius = 0.4f;
+            cc.center = Vector3.zero;
+            party.AddComponent<FirstPersonController>();
+            var pm = party.AddComponent<PartyManager>();
+            pm.startingParty = new[]
+            {
+                new PartyMemberSetup { name = "Aldric", characterClass = content.fighter },
+                new PartyMemberSetup { name = "Maren", characterClass = content.cleric },
+                new PartyMemberSetup { name = "Vex", characterClass = content.rogue },
+                new PartyMemberSetup { name = "Oriel", characterClass = content.mage },
+            };
+            party.AddComponent<TargetingSystem>();
+            party.AddComponent<PlayerAttack>();
+
+            var camGo = new GameObject("Party Camera", typeof(Camera), typeof(AudioListener));
+            camGo.tag = "MainCamera";
+            camGo.transform.SetParent(party.transform, false);
+            camGo.transform.localPosition = new Vector3(0, 0.6f, 0);
+            var cam = camGo.GetComponent<Camera>();
+            cam.fieldOfView = 70f;
+            cam.nearClipPlane = 0.05f;
+
+            var monsters = new GameObject("Monsters");
+            SpawnMonster(monsters.transform, content.skeleton, new Vector3(-2, 0, 6));
+            SpawnMonster(monsters.transform, content.skeleton, new Vector3(3, 0, 8));
+            SpawnMonster(monsters.transform, content.rat, new Vector3(0, 0, 4));
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            Selection.activeGameObject = party;
+        }
+
+        private static void SpawnMonster(Transform parent, MonsterDefinition definition, Vector3 position)
+        {
+            var root = new GameObject(definition.DisplayName);
+            root.transform.SetParent(parent, false);
+            root.transform.position = position;
+
+            var cc = root.AddComponent<CharacterController>();
+            cc.height = Mathf.Max(0.6f, definition.spriteHeight);
+            cc.radius = Mathf.Min(0.4f, cc.height * 0.4f);
+            cc.center = new Vector3(0, cc.height / 2f + 0.02f, 0);
+
+            var health = root.AddComponent<MonsterHealth>();
+            health.definition = definition;
+            root.AddComponent<MonsterAI>();
+
+            var billboard = new GameObject("Billboard", typeof(BillboardSprite));
+            billboard.transform.SetParent(root.transform, false);
+            var sprite = new GameObject("Sprite", typeof(SpriteRenderer), typeof(MonsterVisual));
+            sprite.transform.SetParent(billboard.transform, false);
+        }
+
+        private static void Block(Transform parent, string name, Vector3 position, Vector3 size, Material material)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.position = position;
+            go.transform.localScale = size;
+            go.isStatic = true;
+            go.GetComponent<MeshRenderer>().sharedMaterial = material;
+        }
+
+        private static Material Material(string name, Color color)
+        {
+            string path = $"{MaterialRoot}/{name}.mat";
+            var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (existing != null) return existing;
+
+            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var mat = new Material(shader) { name = name };
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
+            else mat.color = color;
+            Directory.CreateDirectory(MaterialRoot);
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
+        }
+    }
+}

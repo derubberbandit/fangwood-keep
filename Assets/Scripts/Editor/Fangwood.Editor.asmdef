@@ -2,7 +2,10 @@
     "name": "Fangwood.Editor",
     "rootNamespace": "Fangwood.Editor",
     "references": [
-        "Fangwood"
+        "Fangwood",
+        "Unity.InputSystem",
+        "UnityEngine.UI",
+        "Unity.RenderPipelines.Core.Runtime"
     ],
     "includePlatforms": [
         "Editor"

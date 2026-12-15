@@ -9,7 +9,10 @@ This is a fresh Unity 6.5 / URP project. It starts with:
 - the `FangwoodControls` input actions asset with the controls in section 14,
 - ScriptableObject content definitions with stable ids (items, spells, classes, monsters) and a `GameDatabase`,
 - a JSON save-file skeleton (`SaveData` / `SaveSystem`) and a placeholder XP curve (`ExperienceTable`),
-- an empty `TestRoom` scene.
+- the party and combat core ported from the prototype (see AGENTS.md "Current architecture"): real time + continuous-initiative turn-based combat, melee attacks with commitment, targeting, monster AI with animated turn moves, hit/death feedback, generated placeholder audio, a code-built HUD, XP and levels,
+- **Fangwood > Build Test Room**, which creates starter classes/items/monsters and the `TestRoom` scene.
+
+Monster attacks now pick a weighted random living member (`CharacterClassDefinition.targetWeight`; the Fighter's higher weight stands in for the prototype's Protect rank). Monster kills award XP split among living members and level-ups apply immediately (training can come later).
 
 The earlier prototype (outside this repo) got further than this document describes in places. Besides the combat systems below, it had early versions of: inventory grid UI, character sheet, skills (MM-style weapon/armor/magic/misc skills), spellbook and spell casting with projectiles, party portraits and party menu, dungeon doors/torches/interaction prompts, a hut/house screen, neutral villagers, monster corpse loot, and directional sprite animation. Treat those as reference implementations to port and clean up, not as finished designs.
 

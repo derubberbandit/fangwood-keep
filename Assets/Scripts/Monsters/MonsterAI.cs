@@ -1,0 +1,197 @@
+using System.Collections;
+using Fangwood.Combat;
+using Fangwood.Core;
+using Fangwood.Data;
+using Fangwood.Party;
+using UnityEngine;
+
+namespace Fangwood.Monsters
+{
+    /// <summary>
+    /// Real time: pursue the party inside aggro range and attack whenever recovered.
+    /// Turn based: CombatTurnManager calls TakeTurnBasedAction(); out of reach the monster walks
+    /// up to turnMoveDistance over several frames (never a teleport) and reports back when done.
+    /// </summary>
+    [RequireComponent(typeof(CharacterController), typeof(MonsterHealth))]
+    public class MonsterAI : MonoBehaviour, ICombatant
+    {
+        private MonsterHealth health;
+        private CharacterController controller;
+        private MonsterVisual visual;
+        private bool isTurnMoving;
+        private float verticalVelocity;
+
+        public MonsterDefinition Definition => health != null ? health.definition : null;
+        public float RecoveryRemaining { get; set; }
+        public float ReactionTime => Definition != null ? Definition.reactionTime : 1f;
+        public float RecoveryTime => Definition != null ? Definition.recovery : 1.2f;
+        public string CombatName => health != null ? health.DisplayName : name;
+        // "this != null" is Unity's destroyed-object check: a destroyed monster can still sit in the timeline list.
+        public bool CanAct => this != null && isActiveAndEnabled && health != null && !health.IsDead;
+        public bool IsReady => RecoveryRemaining <= 0f;
+
+        private float AttackRange => Definition != null ? Definition.attackRange : 1.6f;
+        private float AggroRange => Definition != null ? Definition.aggroRange : 10f;
+        private float MoveSpeed => Definition != null ? Definition.moveSpeed : 2f;
+        private float TurnMoveDistance => Definition != null ? Definition.turnMoveDistance : 1.5f;
+
+        private static bool InTurnBased => GameModeManager.Instance != null && GameModeManager.Instance.IsTurnBased;
+
+        private void Awake()
+        {
+            health = GetComponent<MonsterHealth>();
+            controller = GetComponent<CharacterController>();
+            visual = GetComponentInChildren<MonsterVisual>();
+        }
+
+        private void Update()
+        {
+            var party = PartyManager.Instance;
+            if (party == null || party.IsDefeated || GameInput.GameplayBlocked) return;
+
+            ApplyGravity();
+
+            if (InTurnBased)
+            {
+                // CombatTurnManager drives everything. Keep walking animation only while a step is underway.
+                if (!isTurnMoving && visual != null) visual.SetMoving(false);
+                return;
+            }
+
+            RecoveryRemaining = Mathf.Max(0f, RecoveryRemaining - Time.deltaTime);
+
+            Vector3 toParty = FlatOffsetToParty(party);
+            float distance = toParty.magnitude;
+
+            if (distance > AggroRange)
+            {
+                if (visual != null) visual.SetMoving(false);
+                return;
+            }
+
+            if (distance > AttackRange)
+            {
+                controller.Move(toParty.normalized * MoveSpeed * Time.deltaTime);
+                if (visual != null) visual.SetMoving(true);
+            }
+            else
+            {
+                if (visual != null) visual.SetMoving(false);
+                if (IsReady) PerformAttack(party);
+            }
+        }
+
+        private void ApplyGravity()
+        {
+            if (!controller.enabled) return;
+            if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -1f;
+            else verticalVelocity += Physics.gravity.y * Time.deltaTime;
+            controller.Move(Vector3.up * verticalVelocity * Time.deltaTime);
+        }
+
+        private Vector3 FlatOffsetToParty(PartyManager party)
+        {
+            Vector3 offset = party.transform.position - transform.position;
+            offset.y = 0f;
+            return offset;
+        }
+
+        public float DistanceToParty
+        {
+            get
+            {
+                var party = PartyManager.Instance;
+                return party != null ? FlatOffsetToParty(party).magnitude : float.PositiveInfinity;
+            }
+        }
+
+        private void PerformAttack(PartyManager party)
+        {
+            int targetIndex = party.ChooseMonsterTarget(GameRandom.Source);
+            if (targetIndex < 0) return;
+            var target = party.Members[targetIndex];
+
+            float chance = CombatFormulas.MonsterHitChance(health.Level, target.ArmorClass);
+            bool hit = CombatFormulas.RollHit(GameRandom.Source, chance);
+
+            if (visual != null) visual.PlayAttack();
+            CombatEvents.RaiseMonsterAttackSwung();
+
+            if (hit)
+            {
+                var d = Definition;
+                int damage = d != null
+                    ? CombatFormulas.RollDamage(GameRandom.Source, d.damageDiceCount, d.damageDiceSides, d.damageBonus)
+                    : 2;
+                CombatEvents.RaiseLog($"{CombatName} hits {target.Name} for {damage}.");
+                party.DamageMember(targetIndex, damage);
+            }
+            else
+            {
+                CombatEvents.RaiseAttackMissed();
+                CombatEvents.RaiseLog($"{CombatName} misses {target.Name}.");
+            }
+
+            RecoveryRemaining = RecoveryTime;
+        }
+
+        /// <summary>
+        /// Performs one turn-based action. Returns true if it finished at once (an attack).
+        /// Returns false if an animated move started; CombatTurnManager.CompleteMonsterAction is called when it ends.
+        /// </summary>
+        public bool TakeTurnBasedAction()
+        {
+            var party = PartyManager.Instance;
+            if (party == null || party.IsDefeated)
+            {
+                RecoveryRemaining = RecoveryTime;
+                return true;
+            }
+
+            Vector3 toParty = FlatOffsetToParty(party);
+            if (toParty.magnitude <= AttackRange)
+            {
+                PerformAttack(party);
+                return true;
+            }
+
+            if (!isTurnMoving) StartCoroutine(TurnMove(toParty.normalized, toParty.magnitude - AttackRange * 0.9f));
+            return false;
+        }
+
+        private IEnumerator TurnMove(Vector3 direction, float distanceToReach)
+        {
+            isTurnMoving = true;
+            float remaining = Mathf.Clamp(distanceToReach, 0.05f, TurnMoveDistance);
+            float speed = Mathf.Max(0.1f, MoveSpeed);
+
+            while (remaining > 0f && InTurnBased && CanAct)
+            {
+                float step = Mathf.Min(speed * Time.deltaTime, remaining);
+                controller.Move(direction * step);
+                remaining -= step;
+                if (visual != null) visual.SetMoving(true);
+                yield return null;
+            }
+
+            if (visual != null) visual.SetMoving(false);
+            if (!isTurnMoving) yield break; // already completed from OnDisable
+            isTurnMoving = false;
+            RecoveryRemaining = RecoveryTime;
+
+            if (InTurnBased && CombatTurnManager.Instance != null)
+                CombatTurnManager.Instance.CompleteMonsterAction(this);
+        }
+
+        private void OnDisable()
+        {
+            // If we die or get disabled mid-step, never leave the turn manager waiting forever.
+            if (isTurnMoving)
+            {
+                isTurnMoving = false;
+                if (CombatTurnManager.Instance != null)
+                    CombatTurnManager.Instance.CompleteMonsterAction(this);
+            }
+        }
+    }
+}

@@ -20,14 +20,17 @@ This is a personal project. Prefer small, understandable changes over elaborate 
 ## Originality rule
 
 The game is original: its own name, world, characters, art, audio and text.
-- Never add art, sprites, textures, models, sounds, music, fonts, UI graphics or text taken from the Might & Magic games or any other commercial game.
+- Shipped/committed content must be original or properly licensed. Note the source and license of any third-party asset in the folder's README.
 - "Inspired by" means mechanics and feel, not assets or names.
-- Placeholder art should be primitive shapes, generated textures, or self-made/properly licensed assets. Note the source and license of any third-party asset in the folder's README.
+- **Local placeholders:** during prototyping the owner may use placeholder art they already have (including art from the games that inspired this one) on their own machine only. It lives in `Assets/_Placeholder/`, which is gitignored, so it never reaches the repo or a build meant for anyone else. Agents do not download, extract or copy such assets; the owner places them there.
+- Code never references placeholder files by path or name. Hook art up through data assets (e.g. `MonsterDefinition.sprite`), so swapping in original art is a data change.
+- Everything in `Assets/_Placeholder/` must be replaced with original art before any public build or release.
 
 ## Project layout
 
 - `Assets/Scripts/` — one assembly (`Fangwood.asmdef`), namespaces match folders:
   `Core`, `Combat`, `Party`, `Monsters`, `Items`, `Magic`, `World`, `UI`, `Audio`, `Data`, `Save`; editor-only code in `Scripts/Editor/` (`Fangwood.Editor.asmdef`).
+- `Assets/Tests/EditMode/` — EditMode tests (run from Window > General > Test Runner). Keep rules testable by putting them in plain C# like `CombatFormulas`.
 - `Assets/Data/` — content as ScriptableObject assets (Classes, Items, Monsters, Spells) plus a `GameDatabase` asset.
 - `Assets/Input/FangwoodControls.inputactions` — all bindings. Read input through this asset (InputActionReference or the asset), not hard-coded `Keyboard.current` checks.
 - `Assets/Scenes/`, `Assets/Prefabs/`, `Assets/Art/`, `Assets/Audio/`, `Assets/Settings/` (URP assets).
@@ -93,26 +96,24 @@ These are important and should not be accidentally replaced with a conventional 
 - A successful hit damages the target and triggers hit feedback.
 - A miss should still have attack/miss feedback.
 
-## Prototype architecture (to be ported)
+## Current architecture
 
-The old prototype had these scripts. Most are not in this repo yet; port them into the folders above as Atoms need them:
-- `GameModeManager` — RT/TB state and Enter toggle.
-- `CombatTurnManager` — turn-based timeline, actor selection, party-input waits, and presentation pacing.
-- `PartyManager` — four-character party, selection, recovery progression, incoming damage.
-- `PartyMember` — individual HP, damage, reaction/recovery state.
-- `PlayerAttack` — real-time and turn-based attack input/commitment.
-- `MonsterAI` — monster pursuit, attacks, recovery, and turn-based movement.
-- `MonsterHealth` — monster HP/death state.
-- `MonsterVisual` — billboard movement/attack/hit/death visual feedback.
-- `TargetingSystem` — manual target selection, automatic nearest target, range/LOS checks.
-- `PlayerHUD` — party/target/mode/turn feedback.
-- `FirstPersonController` — first-person movement/turning/look.
-- `BillboardSprite` — monster sprite faces camera.
-- `CombatAudio` — placeholder combat audio hooks/generation.
+Ported from the prototype (Atom "party and combat core", 2026-12-15) and reorganised:
 
-Names or exact responsibilities may evolve. Inspect the actual files.
+- `Core/GameInput` — owns `FangwoodControls`; all gameplay input goes through it. `GameInput.BlockGameplay()/UnblockGameplay()` for menus.
+- `Core/GameModeManager` — RT/TB state, Enter toggle, `ModeChanged` event.
+- `Combat/InitiativeTimeline` — pure C# continuous initiative (no UnityEngine). `Combat/CombatFormulas` — pure hit/damage/HP/speed rules. `Combat/RandomSource` — injectable randomness (`GameRandom.Source`).
+- `Combat/CombatTurnManager` — drives the timeline in TB mode and owns presentation pacing (beats, waiting for animated actions).
+- `Combat/PlayerAttack` — attack commitment (air swings cost the action), RT cycling, TB auto-submit, Wait, 1–4 selection.
+- `Combat/TargetingSystem` — click selection, nearest target, range and LOS.
+- `Combat/CombatEvents` — presentation-only events (swing, miss, monster attack, log lines).
+- `Party/PartyMember` — runtime character built from a `CharacterClassDefinition` (implements `ICombatant`, XP/levels, save/load). `Party/PartyManager` — the party, selection, damage, XP on monster death, gold, events.
+- `Monsters/MonsterHealth` (two-stage death, `Living` registry, events), `MonsterAI` (`ICombatant`, RT pursuit, animated TB moves), `MonsterVisual` (bob, lunge, compress+red hit, sink/fade death), `BillboardSprite`, `PlaceholderSprites` (generated silhouette).
+- `World/FirstPersonController`, `Audio/CombatAudio` (event-driven, generated placeholder tones), `UI/PlayerHUD` (built in code).
+- `Editor/TestRoomBuilder` — menu **Fangwood > Build Test Room** creates starter data and the TestRoom scene.
+- Tests: `Assets/Tests/EditMode` (timeline invariants, formulas, party/XP/save round trip).
 
-Already in this repo: `GameDataAsset`, `ItemDefinition`, `SpellDefinition`, `CharacterClassDefinition`, `MonsterDefinition`, `GameDatabase` (Scripts/Data), `SaveData`/`SaveSystem` (Scripts/Save, file I/O only), `ExperienceTable` (Scripts/Party, placeholder curve).
+Not yet ported from the prototype: ranged weapons/projectiles, spells and spellbook, skills, inventory grid UI, character sheet, corpse loot, directional sprite animation, doors/torches/villagers/house screens, party threat indicator.
 
 ## Planned early
 
