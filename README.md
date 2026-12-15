@@ -1,0 +1,15 @@
+# Fangwood Keep
+
+An original first-person party RPG in Unity, inspired by the feel of classic party cRPGs such as Might & Magic VI–VIII: a four-character party, free first-person exploration, and real-time combat you can switch to turn-based at any moment.
+
+- Engine: Unity 6000.5.7f1 (Unity 6.5), URP 17.5, Input System, uGUI + TextMeshPro
+- Design brief: [docs/FANGWOOD_CONTEXT.md](docs/FANGWOOD_CONTEXT.md)
+- Working rules for contributors and coding agents: [AGENTS.md](AGENTS.md)
+
+## Getting started
+
+1. Install Git LFS (`git lfs install`) before cloning.
+2. Open the folder in Unity Hub with editor 6000.5.7f1.
+3. Open `Assets/Scenes/TestRoom.unity`.
+
+All art, audio and text in this project are original or properly licensed.

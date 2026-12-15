@@ -1,0 +1,179 @@
+# AGENTS.md — Fangwood Keep
+
+## What this repository is
+
+Fangwood Keep is a small, original Unity first-person party RPG inspired primarily by Might & Magic VI, VII, and VIII.
+
+Engine: Unity 6.5 (6000.5.7f1), URP 17.5, Input System (actions asset), uGUI + TextMeshPro.
+
+This project restarts an earlier prototype (kept outside this repo). Prototype code may be ported here Atom by Atom; port it into the folder/namespace layout below rather than copying it wholesale.
+
+The intended feel is:
+- first-person exploration with a four-character party,
+- real-time combat that can be toggled into turn-based combat at any time,
+- continuous recovery/initiative rather than conventional one-turn-per-round combat,
+- deliberately old-school, readable mechanics,
+- simple placeholder implementation first, then audiovisual/content polish.
+
+This is a personal project. Prefer small, understandable changes over elaborate abstractions.
+
+## Originality rule
+
+The game is original: its own name, world, characters, art, audio and text.
+- Never add art, sprites, textures, models, sounds, music, fonts, UI graphics or text taken from the Might & Magic games or any other commercial game.
+- "Inspired by" means mechanics and feel, not assets or names.
+- Placeholder art should be primitive shapes, generated textures, or self-made/properly licensed assets. Note the source and license of any third-party asset in the folder's README.
+
+## Project layout
+
+- `Assets/Scripts/` — one assembly (`Fangwood.asmdef`), namespaces match folders:
+  `Core`, `Combat`, `Party`, `Monsters`, `Items`, `Magic`, `World`, `UI`, `Audio`, `Data`, `Save`; editor-only code in `Scripts/Editor/` (`Fangwood.Editor.asmdef`).
+- `Assets/Data/` — content as ScriptableObject assets (Classes, Items, Monsters, Spells) plus a `GameDatabase` asset.
+- `Assets/Input/FangwoodControls.inputactions` — all bindings. Read input through this asset (InputActionReference or the asset), not hard-coded `Keyboard.current` checks.
+- `Assets/Scenes/`, `Assets/Prefabs/`, `Assets/Art/`, `Assets/Audio/`, `Assets/Settings/` (URP assets).
+- `docs/` — design brief, outside Assets so Unity does not import it.
+
+## Content data rules
+
+- Items, spells, classes and monsters are ScriptableObjects deriving from `GameDataAsset`, each with a stable string `id` (e.g. `item.short_sword`).
+- Save files store ids, never asset references or instance IDs. Do not change an id once saves may reference it.
+- Keep definitions (static data, ScriptableObject) separate from runtime state (plain C# classes / MonoBehaviours).
+- New content types follow the same pattern and get registered in `GameDatabase`.
+
+## Before changing code
+
+1. Read `docs/FANGWOOD_CONTEXT.md`.
+2. Inspect the current scripts before assuming the context document is perfectly up to date.
+3. Treat current code as the implementation source of truth and the context document as the design-intent source of truth.
+4. If code and design intent conflict, explain the discrepancy before making a large rewrite.
+5. Preserve working behavior unless the task explicitly changes it.
+
+## Development style
+
+Work in small "Atoms": one narrowly scoped feature or improvement at a time.
+
+For each Atom:
+- identify the minimum scripts that need changing,
+- avoid unrelated refactors,
+- keep Unity Inspector setup minimal,
+- prefer values exposed in the Inspector when tuning will be useful,
+- keep debugging straightforward,
+- preserve compatibility with existing scene objects where practical,
+- remember that Unity serializes public/serialized fields, so changing C# defaults may not update existing scene/prefab values.
+
+Do not over-engineer systems that are still prototypes.
+
+## Core combat invariants
+
+These are important and should not be accidentally replaced with a conventional round system.
+
+### Real-time mode
+- Recovery counts down in real time.
+- Holding A repeatedly attacks whenever a party member is ready.
+- After an acting party member enters recovery, selection moves to another ready member when possible.
+- Monsters pursue and attack in real time.
+
+### Turn-based mode
+- Enter toggles Real Time / Turn Based.
+- Turn-based combat uses a continuous initiative timeline, NOT rounds.
+- Reaction Time controls the delay to an actor's first action when turn-based mode begins.
+- Recovery Time controls the delay after each subsequent action.
+- Lower values are faster.
+- A fast actor may act multiple times before a slow actor acts once.
+- The timeline jumps to the next actor who becomes ready.
+- Holding A may auto-submit party attacks, but action presentation must remain visibly paced.
+- Combat order/simulation speed and audiovisual presentation pacing are separate concepts.
+- Monster turn-based movement is animated; it must not teleport.
+- Initiative waits while a monster's turn-movement animation is visibly resolving.
+
+### Attacking
+- Pressing/holding A is an attack commitment, not merely "attack if valid."
+- A party member may swing at air.
+- No target, out-of-range target, or blocked line of sight still consumes that party member's action and starts recovery.
+- A successful hit damages the target and triggers hit feedback.
+- A miss should still have attack/miss feedback.
+
+## Prototype architecture (to be ported)
+
+The old prototype had these scripts. Most are not in this repo yet; port them into the folders above as Atoms need them:
+- `GameModeManager` — RT/TB state and Enter toggle.
+- `CombatTurnManager` — turn-based timeline, actor selection, party-input waits, and presentation pacing.
+- `PartyManager` — four-character party, selection, recovery progression, incoming damage.
+- `PartyMember` — individual HP, damage, reaction/recovery state.
+- `PlayerAttack` — real-time and turn-based attack input/commitment.
+- `MonsterAI` — monster pursuit, attacks, recovery, and turn-based movement.
+- `MonsterHealth` — monster HP/death state.
+- `MonsterVisual` — billboard movement/attack/hit/death visual feedback.
+- `TargetingSystem` — manual target selection, automatic nearest target, range/LOS checks.
+- `PlayerHUD` — party/target/mode/turn feedback.
+- `FirstPersonController` — first-person movement/turning/look.
+- `BillboardSprite` — monster sprite faces camera.
+- `CombatAudio` — placeholder combat audio hooks/generation.
+
+Names or exact responsibilities may evolve. Inspect the actual files.
+
+Already in this repo: `GameDataAsset`, `ItemDefinition`, `SpellDefinition`, `CharacterClassDefinition`, `MonsterDefinition`, `GameDatabase` (Scripts/Data), `SaveData`/`SaveSystem` (Scripts/Save, file I/O only), `ExperienceTable` (Scripts/Party, placeholder curve).
+
+## Planned early
+
+XP/levels and save/load are planned early so later systems are built to be saved. When adding runtime state, ask "how does this get saved?" and keep it expressible in `SaveData` with ids.
+
+## Current combat-feedback direction
+
+Atom 13 introduced/targets:
+- visible monster hit reaction,
+- monster death reaction instead of instant visual disappearance,
+- party-hit HUD/screen feedback,
+- attack/hit/miss/death/monster-attack audio hooks,
+- feedback fitted inside the turn-action presentation window.
+
+Current visual preference:
+- monster attack may expand/lunge,
+- monster being hit should compress slightly (smaller), not grow,
+- hit feedback may briefly tint red.
+
+## Controls currently expected
+
+- Enter: toggle Real Time / Turn Based
+- A: attack
+  - Real Time: hold to attack whenever somebody is ready
+  - Turn Based: hold to auto-submit party attack actions when initiative reaches a party member
+- Space: temporary turn-based Wait/pass action
+- 1–4: manually select party member in real-time mode
+- Arrow Up/Down: forward/back
+- Arrow Left/Right: turn
+- Page Up/Page Down: vertical look
+- Insert: recenter vertical look
+- E: interact (new in this repo; placeholder binding)
+- Mouse left click: manually select a monster
+- Mouse remains visible/free in the Might & Magic style
+
+Verify current bindings in code before modifying them.
+
+## Avoid these regressions
+
+- Do not restore fixed Fighter -> Cleric -> Rogue -> Mage -> Monsters turn order.
+- Do not introduce "everyone acts once per round" unless explicitly requested.
+- Do not make holding A process the whole action queue in a split second.
+- Do not tie presentation delays directly to initiative/recovery values.
+- Do not make invalid attacks free.
+- Do not teleport monsters during turn-based movement.
+- Do not require a mouse-lock FPS control scheme unless explicitly requested.
+- Do not silently replace the old-school party-RPG feel with modern action-RPG conventions.
+
+## Git
+
+- Git LFS tracks binary assets (see `.gitattributes`). Add new binary extensions there before committing them.
+- Commit `.meta` files with their assets. Never commit `Library/`, `Temp/`, `Logs/`, `UserSettings/`, `obj/`.
+- Scenes and prefabs are text (Force Text serialization); keep scene edits focused to limit merge pain.
+
+## When handing work back
+
+State:
+- what changed,
+- which scripts changed,
+- any Unity Inspector action required,
+- what exact behavior to test,
+- any known edge cases.
+
+For nontrivial changes, prefer showing the reasoning at the system-design level, not dumping unnecessary implementation narration.
