@@ -54,6 +54,11 @@ namespace Fangwood.Party
         [Tooltip("Chance (%) that one equipped item breaks on a heavy hit.")]
         [Range(0f, 100f)] public float breakOnHeavyHitPercent = 10f;
 
+        [Header("Projectiles")]
+        [Tooltip("Width in metres across which arrows and spell bolts leave the party, matching the portrait row: " +
+                 "the first member shoots from the left end, the last from the right. 0 = everyone from the centre.")]
+        [Min(0f)] public float projectileSpread = 0.8f;
+
         [SerializeField, Min(0)] private int gold;
 
         private readonly List<PartyMember> members = new List<PartyMember>();
@@ -65,6 +70,22 @@ namespace Fangwood.Party
         public event Action EffectsChanged;
 
         public IReadOnlyList<PartyMember> Members => members;
+
+        /// <summary>
+        /// Sideways offset (metres, + = right) for a member's projectiles: evenly spread across projectileSpread in
+        /// portrait-row order. 0 for a lone member or one not in the party.
+        /// </summary>
+        public static float LaunchOffset(int index, int count, float spread) =>
+            count <= 1 || index < 0 || index >= count ? 0f : spread * (index / (float)(count - 1) - 0.5f);
+
+        /// <summary>Where a member's arrow or spell bolt starts: just in front of and below the eye, shifted to their place in the row.</summary>
+        public Vector3 ProjectileOrigin(PartyMember member, Transform eye, float drop)
+        {
+            Transform view = eye != null ? eye : transform;
+            Vector3 origin = eye != null ? eye.position : transform.position + Vector3.up * 0.6f;
+            float side = LaunchOffset(members.IndexOf(member), members.Count, projectileSpread);
+            return origin + view.forward * 0.4f + view.right * side + Vector3.down * drop;
+        }
         public int ActiveMemberIndex { get; private set; }
         public PartyMember ActiveMember => ActiveMemberIndex >= 0 && ActiveMemberIndex < members.Count ? members[ActiveMemberIndex] : null;
         public bool IsDefeated { get; private set; }

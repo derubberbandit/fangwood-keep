@@ -109,6 +109,17 @@ namespace Fangwood.Tests
         }
 
         [Test]
+        public void LaunchOffset_SpreadsShotsAcrossThePortraitRow()
+        {
+            Assert.AreEqual(-0.4f, PartyManager.LaunchOffset(0, 4, 0.8f), 1e-5f, "first portrait: left end");
+            Assert.AreEqual(-0.4f / 3f, PartyManager.LaunchOffset(1, 4, 0.8f), 1e-5f);
+            Assert.AreEqual(0.4f, PartyManager.LaunchOffset(3, 4, 0.8f), 1e-5f, "last portrait: right end");
+            Assert.AreEqual(0f, PartyManager.LaunchOffset(0, 1, 0.8f), "alone: centre");
+            Assert.AreEqual(0f, PartyManager.LaunchOffset(-1, 4, 0.8f), "not in the party: centre");
+            Assert.AreEqual(0f, PartyManager.LaunchOffset(2, 4, 0f), "spread 0: centre");
+        }
+
+        [Test]
         public void StartingRangedWeapon_GoesInTheRangedSlot()
         {
             var m = new PartyMember("Aldric", fighter);

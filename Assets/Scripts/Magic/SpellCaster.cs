@@ -196,7 +196,7 @@ namespace Fangwood.Magic
         {
             var target = targeting.CurrentTarget;
             bool valid = IsValidTarget(target, spell, out string reason);
-            Vector3 from = EyePosition + EyeForward * 0.4f + Vector3.down * 0.15f;
+            Vector3 from = party.ProjectileOrigin(caster, eye != null ? eye.transform : null, 0.15f);
             Vector3 to;
             if (valid)
             {

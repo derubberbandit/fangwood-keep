@@ -132,7 +132,7 @@ namespace Fangwood.Combat
         {
             CombatEvents.RaisePartyShot();
             bool valid = CanReach(target, rangedRange, out string reason);
-            Vector3 from = EyePosition + EyeForward * 0.4f + Vector3.down * 0.2f;
+            Vector3 from = party.ProjectileOrigin(attacker, eye != null ? eye.transform : null, 0.2f);
             Vector3 to;
             bool hits = false;
             float chance = 0f;
