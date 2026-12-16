@@ -34,6 +34,8 @@ namespace Fangwood.Data
         public ItemDefinition startingWeapon;
         public ItemDefinition startingArmor;
         public ItemDefinition startingShield;
+        [Tooltip("Bow, crossbow or firearm in the ranged slot. The class needs the item's skill to shoot it.")]
+        public ItemDefinition startingRangedWeapon;
 
         [Header("Starting kit")]
         public List<ItemDefinition> startingItems = new List<ItemDefinition>();

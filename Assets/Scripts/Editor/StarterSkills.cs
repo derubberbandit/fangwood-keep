@@ -67,7 +67,7 @@ namespace Fangwood.Editor
                 T("+1 attack and +0.5 AC per rank", attack: 1, ac: 0.5f),
                 T("+1 attack, +0.5 damage and +1 AC per rank", attack: 1, damage: 0.5f, ac: 1),
                 T("+1.5 attack, +0.5 damage and +1 AC per rank", attack: 1.5f, damage: 0.5f, ac: 1));
-            Add("Bow", SkillCategory.Weapon, wield, "Shooting at range. (Ranged attacks arrive in a later update.)",
+            Add("Bow", SkillCategory.Weapon, wield, BowDescription,
                 T("+1 attack per rank", attack: 1),
                 T("+1 attack and 2% quicker recovery per rank", attack: 1, recovery: 0.02f),
                 T("+1 attack, +0.5 damage and 2% quicker recovery per rank", attack: 1, damage: 0.5f, recovery: 0.02f),
@@ -77,7 +77,7 @@ namespace Fangwood.Editor
                 T("+1 attack and +1 damage per rank", attack: 1, damage: 1),
                 T("+1.5 attack, +1 damage and 2% quicker recovery per rank", attack: 1.5f, damage: 1, recovery: 0.02f),
                 T("+2 attack, +1.5 damage and 3% quicker recovery per rank", attack: 2, damage: 1.5f, recovery: 0.03f));
-            Add("Firearms", SkillCategory.Weapon, wield, "Black-powder weapons. Rare, loud and not taught by any guild yet.",
+            Add("Firearms", SkillCategory.Weapon, wield, FirearmsDescription,
                 T("+1 attack per rank", attack: 1),
                 T("+1.5 attack per rank", attack: 1.5f),
                 T("+2 attack per rank", attack: 2),
@@ -134,8 +134,27 @@ namespace Fangwood.Editor
             Utility("Thievery", "Taking what isn't offered without being caught.");
             Utility("Alchemy", "Brewing potions from reagents.");
 
+            UpdateDescription(all["Bow"], OldBowDescription, BowDescription);
+            UpdateDescription(all["Firearms"], OldFirearmsDescription, FirearmsDescription);
+
             AssetDatabase.SaveAssets();
             return all;
+        }
+
+        private const string OldBowDescription = "Shooting at range. (Ranged attacks arrive in a later update.)";
+        private const string BowDescription = "Bows and crossbows. A character with one in the ranged slot shoots whenever the target is beyond melee reach.";
+        private const string OldFirearmsDescription = "Black-powder weapons. Rare, loud and not taught by any guild yet.";
+        private const string FirearmsDescription = "Black-powder weapons in the ranged slot: rare, loud and slow to reload. Not taught by any guild yet.";
+
+        /// <summary>Replaces a skill's description only while it is still the old generated text (keeps hand-written text).</summary>
+        private static void UpdateDescription(SkillDefinition skill, string oldText, string newText)
+        {
+            if (skill == null) return;
+            var so = new SerializedObject(skill);
+            var prop = so.FindProperty("description");
+            if (prop == null || prop.stringValue != oldText) return;
+            prop.stringValue = newText;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         public static Dictionary<string, SpellDefinition> CreateSpells(Dictionary<string, SkillDefinition> skills)

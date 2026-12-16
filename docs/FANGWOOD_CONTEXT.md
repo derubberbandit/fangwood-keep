@@ -534,15 +534,21 @@ Equipped weapons begin determining:
 - recovery,
 - possibly range/type.
 
-### Ranged attacks
-Add bows/projectiles or equivalent, making pre-melee engagement meaningful.
+### Ranged attacks (done: ranged combat atom)
+A member with a working bow, crossbow or firearm in the ranged slot shoots instead of swinging whenever the target is
+beyond melee reach (or there is no target: the arrow flies off and the action is still spent). Bow skill covers bows
+and crossbows; Firearms works the same way but no class can learn it yet. Shots: Accuracy + ranged weapon skill for
+attack, weapon dice + skill/enchantment damage (no Might), the ranged weapon's own recovery (bows 1.2, crossbows 1.4),
+ranged-slot weapon enchantments only. A visible arrow carries the hit; turn-based waits for its flight. Ammunition is
+unlimited. Starting kit: Fighter Light Crossbow, Rogue Shortbow (both Bow rank 1).
+Later: monsters with ranged attacks, ammunition if it ever adds something, a distance penalty to hit.
 
 ### First spell (done: spells and skills atom)
 Six starter spells as `SpellDefinition` assets: Ember Dart (Fire bolt), Cinder Burst (Fire, Expert, burst), Wisp Light (Fire, party light),
 Mend Wounds (Mending, heals the most injured), Stone Ward (Earth, party AC), Enfeeble (Spirit, target deals half damage).
 Casting costs SP and recovery like an attack and fits the initiative timeline; power scales with school skill rank, mastery gates spells.
 35 MM-style skills with Basic/Expert/Master/Grandmaster tiers feed combat formulas; 5 skill points per level.
-Later: learning new skills and masteries from trainers, spell scrolls/books, more spells per school, ranged weapons using Bow.
+Later: learning new skills and masteries from trainers, spell scrolls/books, more spells per school.
 
 ### Planned early (new project)
 - XP and leveling: monsters grant XP (`MonsterDefinition.experience`), levels via `ExperienceTable`, MM-style training can come later.

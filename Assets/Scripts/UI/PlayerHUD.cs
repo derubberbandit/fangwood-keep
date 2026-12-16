@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Fangwood.Combat;
 using Fangwood.Core;
+using Fangwood.Data;
 using Fangwood.Party;
 using UnityEngine;
 using UnityEngine.UI;
@@ -122,7 +123,7 @@ namespace Fangwood.UI
                 ? "DEAD"
                 : $"HP {m.CurrentHitPoints}/{m.MaxHitPoints}" + (m.MaxSpellPoints > 0 ? $"   SP {m.CurrentSpellPoints}/{m.MaxSpellPoints}" : "") +
                   $"   AC {m.ArmorClass}   {(m.IsReady ? "READY" : m.RecoveryRemaining.ToString("0.0") + "s")}\n" +
-                  $"{m.WeaponName}" + (m.QuickSpell != null ? $"   Quick: {m.QuickSpell.DisplayName}" : "") + "\n" +
+                  $"{m.WeaponName}" + (m.EquippedItem(EquipSlot.Ranged) != null ? $" / {m.RangedWeaponName}" : "") + (m.QuickSpell != null ? $"   Quick: {m.QuickSpell.DisplayName}" : "") + "\n" +
                   $"XP {m.Experience}/{ExperienceTable.TotalForLevel(m.Level + 1)}" +
                   (m.Skills.UnspentPoints > 0 ? $"   <color=#ffd27f>{m.Skills.UnspentPoints} skill pts (K)</color>" : "");
 
@@ -131,7 +132,7 @@ namespace Fangwood.UI
             p.hpImage.color = Color.Lerp(new Color(0.8f, 0.1f, 0.1f), new Color(0.2f, 0.8f, 0.2f), hp);
 
             // Recovery bar empties as the member recovers; full width = just acted.
-            float reference = Mathf.Max(0.01f, m.AttackRecoveryTime);
+            float reference = Mathf.Max(0.01f, Mathf.Max(m.AttackRecoveryTime, m.RangedRecoveryTime));
             p.recoveryFill.anchorMax = new Vector2(Mathf.Clamp01(m.RecoveryRemaining / reference), 1f);
 
             p.flash = Mathf.Max(0f, p.flash - Time.deltaTime * 4f);

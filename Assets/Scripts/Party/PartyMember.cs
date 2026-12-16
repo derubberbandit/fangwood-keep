@@ -12,7 +12,10 @@ namespace Fangwood.Party
     /// <summary>Why an item can or can't be equipped.</summary>
     public enum EquipCheck { Ok, Dead, NotEquippable, MissingSkill, NoRoomForOldItem, HandsFull }
 
-    /// <summary>The result of one melee hit: total damage after resistances, and how it was made up (for the log).</summary>
+    /// <summary>How a committed attack is made: with the hands, or with the ranged slot.</summary>
+    public enum AttackKind { Melee, Ranged }
+
+    /// <summary>The result of one weapon hit (melee or ranged): total damage after resistances, and how it was made up (for the log).</summary>
     public struct MeleeHit
     {
         public int total;
@@ -61,6 +64,9 @@ namespace Fangwood.Party
         public ItemDefinition Shield { get { var d = Working(EquipSlot.OffHand)?.Definition; return d != null && d.IsShield ? d : null; } }
         /// <summary>The working second weapon in the off hand, if that is what is there.</summary>
         public ItemDefinition OffHandWeapon { get { var d = Working(EquipSlot.OffHand)?.Definition; return d != null && d.IsWeapon ? d : null; } }
+        /// <summary>The working bow, crossbow or firearm in the ranged slot (null if none or broken: no shooting).</summary>
+        public ItemDefinition RangedWeapon { get { var d = Working(EquipSlot.Ranged)?.Definition; return d != null && d.IsWeapon ? d : null; } }
+        public bool HasRangedAttack => RangedWeapon != null;
 
         public CharacterSkills Skills { get; } = new CharacterSkills();
 
@@ -87,6 +93,8 @@ namespace Fangwood.Party
                 : new CharacterAttributes();
             SetSlot(EquipSlot.MainHand, Starting(classDefinition.startingWeapon));
             SetSlot(EquipSlot.Armor, Starting(classDefinition.startingArmor));
+            if (classDefinition.startingRangedWeapon != null && classDefinition.startingRangedWeapon.isRanged)
+                SetSlot(EquipSlot.Ranged, Starting(classDefinition.startingRangedWeapon));
             if (classDefinition.startingShield != null)
                 SetSlot(classDefinition.startingWeapon != null && classDefinition.startingWeapon.twoHanded ? EquipSlot.None : EquipSlot.OffHand,
                     Starting(classDefinition.startingShield));
@@ -141,20 +149,28 @@ namespace Fangwood.Party
             }
         }
 
-        /// <summary>Passive bonuses from skills that apply with the current equipment (items can add ranks).</summary>
-        public SkillBonuses SkillBonuses
+        /// <summary>
+        /// Passive bonuses from skills that apply with the current equipment (items can add ranks). Weapon skills
+        /// count for the melee weapon in the main hand; see <see cref="RangedSkillBonuses"/> for shooting.
+        /// </summary>
+        public SkillBonuses SkillBonuses => SkillBonusesWith(Weapon);
+
+        /// <summary>
+        /// Skill bonuses while shooting: the ranged weapon's skill (Bow, Firearms) counts instead of the melee
+        /// weapon's, and Unarmed does not. Only attack, damage and recovery are used from this.
+        /// </summary>
+        public SkillBonuses RangedSkillBonuses => SkillBonusesWith(RangedWeapon);
+
+        private SkillBonuses SkillBonusesWith(ItemDefinition weapon)
         {
-            get
+            var bonuses = new SkillBonuses();
+            var equip = EquipmentBonuses;
+            foreach (var entry in Skills.Entries)
             {
-                var bonuses = new SkillBonuses();
-                var equip = EquipmentBonuses;
-                foreach (var entry in Skills.Entries)
-                {
-                    if (!SkillRules.Applies(entry.Skill, Weapon, Armor, Shield)) continue;
-                    bonuses.Add(entry.Skill.TierFor(MasteryIn(entry.Skill)), entry.Rank + equip.SkillRanks(entry.Skill));
-                }
-                return bonuses;
+                if (!SkillRules.Applies(entry.Skill, weapon, Armor, Shield)) continue;
+                bonuses.Add(entry.Skill.TierFor(MasteryIn(entry.Skill)), entry.Rank + equip.SkillRanks(entry.Skill));
             }
+            return bonuses;
         }
 
         public int MaxHitPoints => Mathf.Max(1, CombatFormulas.MaxHitPoints(
@@ -190,6 +206,10 @@ namespace Fangwood.Party
         public int AttackRating => Mathf.Max(0, CombatFormulas.PartyAttackRating(EffectiveAttributes.accuracy) + SkillBonuses.attack + EquipmentBonuses.attack);
         public float SpeedFactor => CombatFormulas.SpeedFactor(EffectiveAttributes.speed);
 
+        /// <summary>Attack rating when shooting: Accuracy, the ranged weapon's skill, general skills and items. 0 without a ranged weapon.</summary>
+        public int RangedAttackRating => !HasRangedAttack ? 0 :
+            Mathf.Max(0, CombatFormulas.PartyAttackRating(EffectiveAttributes.accuracy) + RangedSkillBonuses.attack + EquipmentBonuses.attack);
+
         public float ReactionTime => Class.reactionTime * (1f - EquipmentBonuses.reactionReduction) / SpeedFactor;
 
         /// <summary>Resistance points against a damage type (from equipment).</summary>
@@ -209,6 +229,31 @@ namespace Fangwood.Party
             }
         }
 
+        /// <summary>
+        /// Recovery after a shot: the ranged weapon's own multiplier (bows 1.2, crossbows 1.4, ...), shortened by its
+        /// skill and by Wasp-quick on the ranged weapon. Falls back to melee recovery without a ranged weapon.
+        /// </summary>
+        public float RangedRecoveryTime
+        {
+            get
+            {
+                var ranged = RangedWeapon;
+                if (ranged == null) return AttackRecoveryTime;
+                return Class.baseRecovery * ranged.recoveryMultiplier * (1f - RangedSkillBonuses.recoveryReduction) *
+                       (1f - EquipmentBonuses.Ranged.recoveryReduction) / SpeedFactor;
+            }
+        }
+
+        /// <summary>Recovery after a committed attack of that kind.</summary>
+        public float RecoveryTimeFor(AttackKind kind) => kind == AttackKind.Ranged ? RangedRecoveryTime : AttackRecoveryTime;
+
+        /// <summary>
+        /// How an attack is made, in the old style: a character with a working ranged weapon shoots unless the
+        /// target is within melee reach; everyone else fights with what is in their hands (or swings at air).
+        /// </summary>
+        public AttackKind ChooseAttack(bool targetInMeleeReach) =>
+            HasRangedAttack && !targetInMeleeReach ? AttackKind.Ranged : AttackKind.Melee;
+
         /// <summary>Recovery after a non-attack action such as Wait.</summary>
         public float BaseRecoveryTime => Class.baseRecovery / SpeedFactor;
 
@@ -223,6 +268,16 @@ namespace Fangwood.Party
                 var main = EquippedItem(EquipSlot.MainHand);
                 if (main == null) return "Fists";
                 return main.Broken ? main.Name + " (broken)" : main.Name;
+            }
+        }
+
+        public string RangedWeaponName
+        {
+            get
+            {
+                var item = EquippedItem(EquipSlot.Ranged);
+                if (item == null) return "-";
+                return item.Broken ? item.Name + " (broken)" : item.Name;
             }
         }
 
@@ -534,16 +589,35 @@ namespace Fangwood.Party
         /// A full melee hit against a monster: physical damage (doubled by a matching bane), then each elemental
         /// rider, every part reduced by the target's resistance. At least 1.
         /// </summary>
-        public MeleeHit RollMeleeHit(IRandomSource random, MonsterFamily family, Resistances resistances)
+        public MeleeHit RollMeleeHit(IRandomSource random, MonsterFamily family, Resistances resistances) =>
+            ResolveHit(random, RollMeleeDamage(random), EquipmentBonuses.Melee, family, resistances);
+
+        private int RangedDiceCount => RangedWeapon != null ? RangedWeapon.damageDiceCount : 0;
+        private int RangedDiceSides => RangedWeapon != null ? RangedWeapon.damageDiceSides : 1;
+        /// <summary>No Might bonus: a bow or firearm hits as hard as it is made to, as in the old games.</summary>
+        private int RangedDamageBonus =>
+            (RangedWeapon != null ? RangedWeapon.damageBonus : 0) + RangedSkillBonuses.damage + EquipmentBonuses.Ranged.damage;
+
+        /// <summary>Physical damage for a shot: ranged weapon dice + its bonus + its skill and item damage. 0 without a ranged weapon.</summary>
+        public int RollRangedDamage(IRandomSource random) =>
+            HasRangedAttack ? CombatFormulas.RollDamage(random, RangedDiceCount, RangedDiceSides, RangedDamageBonus) : 0;
+
+        /// <summary>A full shot against a monster: like a melee hit, but with the ranged weapon's damage and enchantments.</summary>
+        public MeleeHit RollRangedHit(IRandomSource random, MonsterFamily family, Resistances resistances) =>
+            ResolveHit(random, RollRangedDamage(random), EquipmentBonuses.Ranged, family, resistances);
+
+        public int MinRangedDamage => HasRangedAttack ? Mathf.Max(1, RangedDiceCount + RangedDamageBonus) : 0;
+        public int MaxRangedDamage => HasRangedAttack ? Mathf.Max(1, RangedDiceCount * Mathf.Max(1, RangedDiceSides) + RangedDamageBonus) : 0;
+
+        /// <summary>Applies a bane, the target's resistances and each elemental rider to a rolled physical amount.</summary>
+        private static MeleeHit ResolveHit(IRandomSource random, int physical, WeaponEffects weapon, MonsterFamily family, Resistances resistances)
         {
-            var equip = EquipmentBonuses;
-            var hit = new MeleeHit { bane = equip.IsBaneTo(family) };
-            int physical = RollMeleeDamage(random);
+            var hit = new MeleeHit { bane = weapon.IsBaneTo(family) };
             if (hit.bane) physical *= 2;
             hit.physical = CombatFormulas.ResistedDamage(physical, resistances != null ? resistances.physical : 0);
             hit.total = hit.physical;
             var extra = new List<string>();
-            foreach (var rider in equip.riders)
+            foreach (var rider in weapon.riders)
             {
                 int raw = CombatFormulas.RollDamage(random, rider.dice, rider.sides, 0);
                 int dealt = CombatFormulas.ResistedDamage(raw, resistances != null ? resistances.Get(rider.type) : 0);

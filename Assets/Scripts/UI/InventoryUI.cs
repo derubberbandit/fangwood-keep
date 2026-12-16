@@ -90,7 +90,7 @@ namespace Fangwood.UI
                 $"HP {m.CurrentHitPoints}/{m.MaxHitPoints}\n{sp}" +
                 $"Armor Class {m.ArmorClass}\nAttack {m.AttackRating}\n" +
                 $"Damage {m.MinMeleeDamage}-{m.MaxMeleeDamage}{(riders.Count > 0 ? " " + string.Join(" ", riders) : "")}\n" +
-                $"Recovery {m.AttackRecoveryTime:0.00}s",
+                $"Recovery {m.AttackRecoveryTime:0.00}s" + RangedLine(m),
                 new Vector2(16, -92), new Vector2(330, 130), 15);
             var resists = new List<string>();
             foreach (var type in Resistances.All)
@@ -106,6 +106,16 @@ namespace Fangwood.UI
             var party = PartyManager.Instance;
             UiKit.Label(Content, $"Party gold: <b>{(party != null ? party.Gold : 0)}</b>",
                 new Vector2(360, -92), new Vector2(230, 24), 16, UiKit.Gold);
+        }
+
+        /// <summary>"Shoot: atk 14, dmg 2-7, rec 1.10s" when the member has a working ranged weapon.</summary>
+        private static string RangedLine(PartyMember m)
+        {
+            if (!m.HasRangedAttack) return "";
+            var riders = new List<string>();
+            foreach (var r in m.EquipmentBonuses.Ranged.riders) riders.Add($"+{r.dice}d{r.sides} {r.type.ToString().ToLowerInvariant()}");
+            return $"\nShoot: atk {m.RangedAttackRating}, dmg {m.MinRangedDamage}-{m.MaxRangedDamage}" +
+                   $"{(riders.Count > 0 ? " " + string.Join(" ", riders) : "")}, rec {m.RangedRecoveryTime:0.00}s";
         }
 
         private static readonly Vector2 SlotSize = new Vector2(88, 108);

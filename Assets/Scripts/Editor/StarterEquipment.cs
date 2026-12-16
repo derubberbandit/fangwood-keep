@@ -66,6 +66,9 @@ namespace Fangwood.Editor
             }
         }
 
+        /// <summary>A tiered base item created by <see cref="Create"/>, by name (null if missing).</summary>
+        public static ItemDefinition Find(string name) => AssetDatabase.LoadAssetAtPath<ItemDefinition>($"{ItemRoot}/{name}.asset");
+
         // ---------------------------------------------------------------- new base items
 
         private static ItemDefinition Make(string name, ItemType type, string skill, int tier, int value, int w, int h,
@@ -164,12 +167,17 @@ namespace Fangwood.Editor
             Weapon("Gravebell Maul", "Mace", 4, 3, 5, 6, 840, 1.35f, 2, 4, twoHanded: true);
             Weapon("Earthshaker Maul", "Mace", 5, 3, 6, 8, 2000, 1.35f, 2, 4, twoHanded: true);
 
-            // Ranged slot (no ranged attacks yet: these are carried and worn for their enchantments).
+            // Ranged slot: shot whenever the target is out of melee reach. Crossbows use the Bow skill: slower, harder hitting.
             Weapon("Shortbow", "Bow", 1, 1, 5, 0, 40, 1.2f, 1, 4, ranged: true);
             Weapon("Hunting Bow", "Bow", 2, 1, 6, 1, 100, 1.2f, 1, 4, ranged: true);
             Weapon("Longbow", "Bow", 3, 1, 8, 2, 260, 1.2f, 1, 5, ranged: true);
             Weapon("Hornbow", "Bow", 4, 2, 5, 2, 700, 1.2f, 1, 4, ranged: true);
             Weapon("Galeheart Warbow", "Bow", 5, 2, 6, 4, 1700, 1.2f, 1, 5, ranged: true);
+            Weapon("Light Crossbow", "Bow", 1, 1, 6, 1, 50, 1.4f, 2, 3, ranged: true);
+            Weapon("Hunter's Crossbow", "Bow", 2, 1, 8, 2, 130, 1.4f, 2, 3, ranged: true);
+            Weapon("Heavy Crossbow", "Bow", 3, 2, 5, 3, 320, 1.4f, 2, 3, ranged: true);
+            Weapon("Windlass Arbalest", "Bow", 4, 2, 6, 5, 850, 1.4f, 2, 4, ranged: true);
+            Weapon("Thornhollow Arbalest", "Bow", 5, 3, 5, 6, 2000, 1.4f, 2, 4, ranged: true);
             Weapon("Wheellock Dragoon", "Firearms", 4, 2, 6, 2, 1500, 1.3f, 1, 3, ranged: true);
             Weapon("Thunder-Musket", "Firearms", 5, 3, 6, 4, 3500, 1.6f, 1, 5, ranged: true);
         }
@@ -275,7 +283,8 @@ namespace Fangwood.Editor
                 });
 
             const EnchantTarget worn = EnchantTarget.Wearables | EnchantTarget.Jewelry;
-            const EnchantTarget melee = EnchantTarget.MeleeWeapon;
+            // Weapon specials roll on bows, crossbows and firearms too; on those they count for shots.
+            const EnchantTarget melee = EnchantTarget.Weapons;
 
             // Standard: suffixes.
             Standard("Oakheart", "of the Oakheart", EnchantEffect.Attribute, EnchantTarget.Any, 1f, 25, e => e.attribute = AttributeKind.Might);
@@ -331,6 +340,16 @@ namespace Fangwood.Editor
             Special("Warding", EnchantEffect.AllResistances, EnchantTarget.Shield | EnchantTarget.Cloak | EnchantTarget.Amulet, 4, new[] { 5, 10, 15 }, 2f);
             Special("Steadfast", EnchantEffect.Unbreakable, EnchantTarget.Weapons | EnchantTarget.Wearables, 3, new[] { 1, 1, 1 }, 1.5f);
             Special("Learned", EnchantEffect.ExperiencePercent, EnchantTarget.Jewelry, 5, new[] { 5, 8, 12 }, 2.5f);
+
+            // Assets made before ranged attacks allowed weapon specials on melee weapons only. Widen those still at
+            // that old default (anything hand-tuned is left alone).
+            foreach (var name in new[] { "Emberbrand", "Rimebrand", "Stormbrand", "Venomed", "Keen-edged", "Wasp-quick", "Hindering",
+                         "Leechfang", "Manathirsting", "Gravebane", "Brutebane", "Wyrmbane", "Fiendbane", "Giantbane" })
+            {
+                if (!all.TryGetValue(name, out var e) || e == null || e.allowedOn != EnchantTarget.MeleeWeapon) continue;
+                e.allowedOn = EnchantTarget.Weapons;
+                EditorUtility.SetDirty(e);
+            }
 
             AssetDatabase.SaveAssets();
             return all;

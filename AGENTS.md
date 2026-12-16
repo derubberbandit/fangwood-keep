@@ -115,9 +115,10 @@ Ported from the prototype (Atom "party and combat core", 2026-12-15) and reorgan
 - Magic: `Data/SpellDefinition` (school skill, required mastery, SP cost, recovery, targeting, effect, rank scaling), `Magic/SpellRules` (pure), `Magic/SpellCaster` (on the party rig; a cast is an action: SP + recovery, completes the TB turn, hostile spells with no valid target still go off), `Magic/SpellProjectile` (placeholder bolt; TB waits for its flight via `CombatTurnManager.CompletePartyAction(extraPresentation)`). Timed effects run on `Core/GameClock` (frame time in RT, initiative time in TB): party effects in `PartyManager.Effects`, monster Weaken in `MonsterHealth`.
 - `UI/GameMenu` base (blocks gameplay input and pauses RT via `Core/GamePause`), `UI/SpellbookUI` (C), `UI/SkillsUI` (K).
 - Inventory and loot (Atom "inventory and loot", 2026-12-15): `Items/InventoryGrid` + `ItemInstance` (pure: per-member 14x9 grid, items cover width x height cells, no overlap). `PartyMember.Inventory`, `CheckEquip`/`Equip`/`Unequip`/`TryEquipFromInventory`/`TryUnequipToInventory` (weapon, armor, shield slots; an item that names a skill needs rank 1+ in it), `CheckDrink`/`Drink` (potions: `ItemDefinition.restoreHitPoints/SpellPoints`). Gold is the shared `PartyManager.Gold`; `PartyManager.GiveItem` fills the active member's pack first. `Items/LootRules` (pure: gold range + independent chance per `MonsterDefinition.loot` entry). `Items/WorldPickup` (gold + items on the ground, trigger collider, placeholder box) and `Items/LootManager` (drops a pile where a monster dies, E takes the nearest pickup in front, left-click takes a clicked one, saves/restores pickups). `UI/InventoryUI` (I): stats, paperdoll, grid, hover inspect, pick-up/put-down with the cursor, right-click quick use. Drinking from the inventory is a free action for now.
+- Ranged attacks (Atom "ranged combat", 2026-12-16): a working bow, crossbow or firearm in the ranged slot (`PartyMember.RangedWeapon`) makes A shoot whenever the target is not within melee reach (`PartyMember.ChooseAttack`), including with no target (the arrow flies off; the action is still spent). Shots use `RangedAttackRating` / `RollRangedHit` / `RangedRecoveryTime`: the ranged weapon's skill (Bow covers crossbows, Firearms) via `RangedSkillBonuses`, no Might bonus, and only the ranged slot's weapon enchantments (`EquipmentBonuses.Ranged`; the hands' are `EquipmentBonuses.Melee`). `Combat/WeaponProjectile` is the placeholder arrow; damage lands on arrival and turn-based waits for the flight via `CompletePartyAction(extraPresentation)`. `CharacterClassDefinition.startingRangedWeapon`. Range/speed are on `PlayerAttack` in the Inspector. Ammunition is unlimited.
 - Tests: `Assets/Tests/EditMode` (timeline invariants, formulas, party/XP/save round trip).
 
-Not yet ported from the prototype: ranged weapons/projectiles, character sheet, directional sprite animation, doors/torches/villagers/house screens, party threat indicator.
+Not yet ported from the prototype: monster ranged attacks, character sheet, directional sprite animation, doors/torches/villagers/house screens, party threat indicator.
 
 ## Planned early
 
@@ -140,7 +141,7 @@ Current visual preference:
 ## Controls currently expected
 
 - Enter: toggle Real Time / Turn Based
-- A: attack
+- A: attack (a member with a bow/crossbow/firearm shoots when the target is beyond melee reach)
   - Real Time: hold to attack whenever somebody is ready
   - Turn Based: hold to auto-submit party attack actions when initiative reaches a party member
 - Space: temporary turn-based Wait/pass action

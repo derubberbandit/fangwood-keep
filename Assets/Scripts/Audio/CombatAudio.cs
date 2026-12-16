@@ -13,6 +13,7 @@ namespace Fangwood.Audio
     public class CombatAudio : MonoBehaviour
     {
         public AudioClip partySwing;
+        public AudioClip partyShot;
         public AudioClip miss;
         public AudioClip monsterHit;
         public AudioClip monsterDeath;
@@ -32,6 +33,7 @@ namespace Fangwood.Audio
             source.spatialBlend = 0f;
 
             partySwing = partySwing != null ? partySwing : Tone("Swing", 0.08f, 900f, 300f, 0.6f, true);
+            partyShot = partyShot != null ? partyShot : Tone("Shot", 0.14f, 320f, 900f, 0.35f, true);
             miss = miss != null ? miss : Tone("Miss", 0.10f, 500f, 380f, 0.25f, true);
             monsterHit = monsterHit != null ? monsterHit : Tone("MonsterHit", 0.12f, 220f, 90f, 0.9f, false);
             monsterDeath = monsterDeath != null ? monsterDeath : Tone("MonsterDeath", 0.45f, 300f, 50f, 0.8f, false);
@@ -44,6 +46,7 @@ namespace Fangwood.Audio
         private void OnEnable()
         {
             CombatEvents.PartyAttackSwung += PlaySwing;
+            CombatEvents.PartyShot += PlayShot;
             CombatEvents.AttackMissed += PlayMiss;
             CombatEvents.MonsterAttackSwung += PlayMonsterAttack;
             CombatEvents.SpellCast += PlaySpellCast;
@@ -64,6 +67,7 @@ namespace Fangwood.Audio
         private void OnDisable()
         {
             CombatEvents.PartyAttackSwung -= PlaySwing;
+            CombatEvents.PartyShot -= PlayShot;
             CombatEvents.AttackMissed -= PlayMiss;
             CombatEvents.MonsterAttackSwung -= PlayMonsterAttack;
             CombatEvents.SpellCast -= PlaySpellCast;
@@ -79,6 +83,7 @@ namespace Fangwood.Audio
 
         private void Play(AudioClip clip) { if (clip != null) source.PlayOneShot(clip, volume); }
         private void PlaySwing() => Play(partySwing);
+        private void PlayShot() => Play(partyShot);
         private void PlayMiss() => Play(miss);
         private void PlayMonsterAttack() => Play(monsterAttack);
         private void PlaySpellCast() => Play(spellCast);

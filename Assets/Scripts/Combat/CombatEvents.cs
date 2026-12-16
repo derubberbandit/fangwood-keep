@@ -10,6 +10,8 @@ namespace Fangwood.Combat
     {
         /// <summary>A party member committed an attack (hit, miss or air).</summary>
         public static event Action PartyAttackSwung;
+        /// <summary>A party member shot a ranged weapon (hit, miss or air).</summary>
+        public static event Action PartyShot;
         /// <summary>An attack (either side) missed or hit nothing.</summary>
         public static event Action AttackMissed;
         /// <summary>A monster committed an attack.</summary>
@@ -20,6 +22,7 @@ namespace Fangwood.Combat
         public static event Action<string> Log;
 
         public static void RaisePartyAttackSwung() => PartyAttackSwung?.Invoke();
+        public static void RaisePartyShot() => PartyShot?.Invoke();
         public static void RaiseAttackMissed() => AttackMissed?.Invoke();
         public static void RaiseMonsterAttackSwung() => MonsterAttackSwung?.Invoke();
         public static void RaiseSpellCast() => SpellCast?.Invoke();
@@ -29,6 +32,7 @@ namespace Fangwood.Combat
         public static void ResetAll()
         {
             PartyAttackSwung = null;
+            PartyShot = null;
             AttackMissed = null;
             MonsterAttackSwung = null;
             SpellCast = null;

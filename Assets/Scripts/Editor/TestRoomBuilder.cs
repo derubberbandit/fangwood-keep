@@ -149,6 +149,11 @@ namespace Fangwood.Editor
             // Someone has to identify and mend loot: Rogue Appraisal, Fighter Repair (rank 1, added once).
             EnsureStartingSkill(c.rogue, skills["Appraisal"], SkillMastery.Expert);
             EnsureStartingSkill(c.fighter, skills["Repair"], SkillMastery.Expert);
+            // Ranged attacks: the Fighter starts with a crossbow, the Rogue with a shortbow (Bow rank 1, added once).
+            EnsureStartingSkill(c.fighter, skills["Bow"], SkillMastery.Master);
+            EnsureStartingSkill(c.rogue, skills["Bow"], SkillMastery.Master);
+            FillStartingRanged(c.fighter, StarterEquipment.Find("Light Crossbow"));
+            FillStartingRanged(c.rogue, StarterEquipment.Find("Shortbow"));
 
             var database = LoadOrCreate<GameDatabase>($"{DataRoot}/GameDatabase.asset", "GameDatabase", null);
             database.classes = FindAll<CharacterClassDefinition>();
@@ -215,6 +220,14 @@ namespace Fangwood.Editor
         {
             if (c.startingItems != null && c.startingItems.Count > 0) return; // keep hand-set kits
             c.startingItems = new List<ItemDefinition>(items);
+            EditorUtility.SetDirty(c);
+        }
+
+        /// <summary>Gives a class a starting ranged weapon if it has none yet.</summary>
+        private static void FillStartingRanged(CharacterClassDefinition c, ItemDefinition weapon)
+        {
+            if (c == null || weapon == null || c.startingRangedWeapon != null) return;
+            c.startingRangedWeapon = weapon;
             EditorUtility.SetDirty(c);
         }
 

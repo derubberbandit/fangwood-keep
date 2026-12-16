@@ -23,7 +23,7 @@ Eleven slots per character (decided; gloves added on 16 Dec 2026):
 |---|---|
 | Main hand | any melee weapon |
 | Off hand | a shield, or a second one-handed weapon that allows it (daggers, one-handed swords) |
-| Ranged | bows and firearms (ranged attacks come in a later Atom; until then they are worn for their enchantments) |
+| Ranged | bows, crossbows and firearms: the member shoots with it whenever the target is beyond melee reach |
 | Body | body armor or robes |
 | Helm, Cloak, Gloves, Boots | one each |
 | Amulet | one |
@@ -67,13 +67,15 @@ Slower, harder hitting, no shield. Same skills as their one-handed cousins.
 
 ### 3.3 Ranged
 
-| Tier | Bow (rec 1.2) | Firearms (rare, treasure level 5+ in practice) |
-|---|---|---|
-| 1 | Shortbow 1d5 | |
-| 2 | Hunting Bow 1d6+1 | |
-| 3 | Longbow 1d8+2 | |
-| 4 | Hornbow 2d5+2 | Wheellock Dragoon 2d6+2, rec 1.3 |
-| 5 | Galeheart Warbow 2d6+4 | Thunder-Musket 3d6+4, rec 1.6 |
+| Tier | Bow (Bow, rec 1.2) | Crossbow (Bow, 2x3/2x4, rec 1.4) | Firearms (rare, treasure level 5+ in practice) |
+|---|---|---|---|
+| 1 | Shortbow 1d5 | Light Crossbow 1d6+1 | |
+| 2 | Hunting Bow 1d6+1 | Hunter's Crossbow 1d8+2 | |
+| 3 | Longbow 1d8+2 | Heavy Crossbow 2d5+3 | |
+| 4 | Hornbow 2d5+2 | Windlass Arbalest 2d6+5 | Wheellock Dragoon 2d6+2, rec 1.3 |
+| 5 | Galeheart Warbow 2d6+4 | Thornhollow Arbalest 3d5+6 | Thunder-Musket 3d6+4, rec 1.6 |
+
+Shots add no Might bonus; the ranged weapon's skill adds attack (and, from Expert, damage and quicker recovery).
 
 ### 3.4 Body armor, robes and shields
 
@@ -156,7 +158,8 @@ character doesn't have.
 
 ### 5.2 Special (prefix, fixed value per TL band 1-4 / 5 / 6)
 
-**Weapons** (count only from the hands, not the ranged slot, until ranged attacks exist)
+**Weapons** (also roll on ranged weapons; a weapon's effects count only for its own kind of attack: the hands' for
+melee hits, the ranged slot's for shots. Truestriking's attack rating counts for both, like other attack bonuses.)
 
 | Prefix | Effect | Values | Min TL |
 |---|---|---|---|
@@ -288,7 +291,7 @@ Because equipment is saved by slot name, adding the gloves slot needed no new sa
 
 ### 10.3 Still to do (suggested order)
 
-1. Ranged attacks (the ranged slot then attacks; weapon enchantments on bows start counting).
+1. ~~Ranged attacks~~ (done 16 Dec 2026: the ranged slot shoots, weapon specials roll on and count for ranged weapons).
 2. Shops and pricing with Trading, merchant identify and smith repair.
 3. Artifacts and relics (once-per-game flag, drawbacks, class restrictions).
 4. Traps that break items; potions and scrolls as random loot beyond the two starter potions.
