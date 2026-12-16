@@ -50,7 +50,7 @@ namespace Fangwood.Editor
         private class StarterContent
         {
             public CharacterClassDefinition fighter, cleric, rogue, mage;
-            public MonsterDefinition skeleton, rat;
+            public MonsterDefinition skeleton, rat, gravecaller;
             public ItemDefinition tonic, draught, blade, jerkin, buckler;
             public GameDatabase database;
         }
@@ -114,6 +114,7 @@ namespace Fangwood.Editor
                     SpellPointAttribute.None, 0, 100, dagger, leather, null),
                 mage = Class("Mage", new CharacterAttributes { might = 8, intellect = 18, personality = 10, endurance = 6, accuracy = 8, speed = 6, luck = 10 },
                     SpellPointAttribute.Intellect, 20, 100, staff, robes, null),
+                gravecaller = Gravecaller(),
                 skeleton = Monster("Skeleton", level: 3, hp: 12, ac: 6, dice: 1, sides: 4, reaction: 0.9f, recovery: 1.2f,
                     speed: 2f, xp: 60, color: new Color(0.88f, 0.86f, 0.76f), height: 1.8f),
                 rat = Monster("Giant Rat", level: 1, hp: 5, ac: 2, dice: 1, sides: 2, reaction: 0.5f, recovery: 0.8f,
@@ -302,6 +303,30 @@ namespace Fangwood.Editor
                 c.startingShield = shield;
             });
 
+        internal static MonsterDefinition Gravecaller() =>
+            LoadOrCreate<MonsterDefinition>($"{DataRoot}/Monsters/Gravecaller.asset", "Gravecaller", m =>
+            {
+                m.family = MonsterFamily.Undead;
+                m.level = 4;
+                m.hitPoints = 16;
+                m.armorClass = 7;
+                m.attackRange = 8.5f;
+                m.aggroRange = 10f;
+                m.reactionTime = 1.15f;
+                m.recovery = 2.4f;
+                m.damageDiceSides = 5;
+                m.damageBonus = 1;
+                m.attackDamageType = DamageType.Cold;
+                m.projectileSpeed = 8f;
+                m.resistances.cold = 40;
+                m.resistances.poison = 50;
+                m.experience = 100;
+                m.goldMin = 18;
+                m.goldMax = 32;
+                m.placeholderColor = new Color(0.4f, 0.82f, 1f);
+                m.spriteHeight = 2f;
+            }, "A shade bound to the old stones. Its frost bolts strike where you stood.");
+
         private static MonsterDefinition Monster(string name, int level, int hp, int ac, int dice, int sides, float reaction, float recovery,
             float speed, int xp, Color color, float height) =>
             LoadOrCreate<MonsterDefinition>($"{DataRoot}/Monsters/{name}.asset", name, m =>
@@ -448,6 +473,8 @@ namespace Fangwood.Editor
             SpawnMonster(monsters.transform, content.skeleton, new Vector3(3, 0, 8), "testroom.skeleton.2");
             SpawnMonster(monsters.transform, content.rat, new Vector3(0, 0, 4), "testroom.rat.1");
 
+            SpawnGravecaller(monsters.transform, content.gravecaller);
+
             var pickups = new GameObject("Pickups");
             Pickup(pickups.transform, "testroom.pickup.tonic", new Vector3(1.5f, 0, -8f), 0, content.tonic);
             Pickup(pickups.transform, "testroom.pickup.jerkin", new Vector3(-5.5f, 0, -1.5f), 0, content.jerkin);
@@ -465,6 +492,9 @@ namespace Fangwood.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             Selection.activeGameObject = party;
         }
+
+        internal static void SpawnGravecaller(Transform parent, MonsterDefinition definition) =>
+            SpawnMonster(parent, definition, new Vector3(-10, 0, 7), "testroom.gravecaller.1");
 
         private static void SpawnMonster(Transform parent, MonsterDefinition definition, Vector3 position, string saveId)
         {

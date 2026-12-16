@@ -229,6 +229,9 @@ Current intended behavior:
 
 Simulation must not run multiple later turns while the monster is still visually walking its current turn.
 
+### Ranged monsters
+A positive MonsterDefinition.projectileSpeed makes the monster cast within its attack range. The Gravecaller in the northwest uses cold magic. Bolts aim at the party's position on release. Move more than one metre or break line of sight before impact to avoid damage. Turn-based initiative waits for impact.
+
 ## 9. Targeting
 
 The targeting system currently supports:

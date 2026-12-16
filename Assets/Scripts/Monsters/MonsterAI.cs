@@ -2,6 +2,7 @@ using System.Collections;
 using Fangwood.Combat;
 using Fangwood.Core;
 using Fangwood.Data;
+using Fangwood.Magic;
 using Fangwood.Party;
 using UnityEngine;
 
@@ -72,8 +73,14 @@ namespace Fangwood.Monsters
             bool nearby = FlatOffsetToParty(party).sqrMagnitude <= AggroRange * AggroRange;
             if (!nearby && !health.Provoked) return false;
 
-            Vector3 origin = controller.bounds.center;
-            Vector3 ray = party.transform.position - origin;
+            bool visible = ClearPath(controller.bounds.center, party.transform.position, party);
+            if (updatePursuit && (nearby || !visible)) health.Provoked = false;
+            return visible;
+        }
+
+        private static bool ClearPath(Vector3 origin, Vector3 destination, PartyManager party)
+        {
+            Vector3 ray = destination - origin;
             float distance = ray.magnitude;
             int count = Physics.RaycastNonAlloc(origin, ray.normalized, sightHits, distance,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
@@ -85,12 +92,8 @@ namespace Fangwood.Monsters
                 var hit = hits[i].collider;
                 if (hit.transform.IsChildOf(party.transform) || hit.GetComponentInParent<MonsterHealth>() != null)
                     continue;
-                if (updatePursuit) health.Provoked = false;
                 return false;
             }
-
-            // Once inside normal range, the usual escape distance applies again.
-            if (updatePursuit && nearby) health.Provoked = false;
             return true;
         }
 
@@ -165,18 +168,48 @@ namespace Fangwood.Monsters
             if (visual != null) visual.PlayAttack();
             CombatEvents.RaiseMonsterAttackSwung();
 
+            RecoveryRemaining = RecoveryTime;
+            var d = Definition;
+            int damage = 0;
             if (hit)
             {
-                var d = Definition;
-                int damage = d != null
+                damage = d != null
                     ? CombatFormulas.RollDamage(GameRandom.Source, d.damageDiceCount, d.damageDiceSides, d.damageBonus)
                     : 2;
                 if (health.IsWeakened)
                     damage = Mathf.Max(1, Mathf.RoundToInt(damage * health.DamageMultiplier));
+                damage = Mathf.Max(1, CombatFormulas.ResistedDamage(damage, target.Resistance(
+                    d != null ? d.attackDamageType : DamageType.Physical)));
+            }
+
+            if (d != null && d.projectileSpeed > 0f)
+            {
+                // Commit to one target and one destination. Moving away or taking cover can evade the bolt.
+                Vector3 from = controller.bounds.center;
+                Vector3 to = party.transform.position;
+                string caster = CombatName;
+                CombatEvents.RaiseLog($"{caster} casts at {target.Name}.");
+                SpellProjectile.Launch(from, to, Vector3.Distance(from, to) / d.projectileSpeed, d.projectileColor, 0f, () =>
+                {
+                    if (party == null || party.IsDefeated || target.IsDead) return;
+                    bool reached = (party.transform.position - to).sqrMagnitude <= 1f && ClearPath(from, to, party);
+                    ResolveAttack(party, targetIndex, caster, d, reached ? damage : 0, null);
+                });
+                return;
+            }
+
+            ResolveAttack(party, targetIndex, CombatName, d, damage, health);
+        }
+
+        private static void ResolveAttack(PartyManager party, int targetIndex, string attacker,
+            MonsterDefinition d, int damage, MonsterHealth contact)
+        {
+            var target = party.Members[targetIndex];
+            if (damage > 0)
+            {
                 var type = d != null ? d.attackDamageType : DamageType.Physical;
-                damage = Mathf.Max(1, CombatFormulas.ResistedDamage(damage, target.Resistance(type)));
                 string kind = type == DamageType.Physical ? "" : $" {type.ToString().ToLowerInvariant()}";
-                CombatEvents.RaiseLog($"{CombatName} hits {target.Name} for {damage}{kind}.");
+                CombatEvents.RaiseLog($"{attacker} hits {target.Name} for {damage}{kind}.");
                 party.DamageMember(targetIndex, damage);
 
                 // Monsters that rust, dissolve or crush can break gear.
@@ -185,20 +218,18 @@ namespace Fangwood.Monsters
 
                 // Thorny armor bites back.
                 var thorns = target.EquipmentBonuses;
-                if (thorns.thornsDice > 0 && !health.IsDead)
+                if (contact != null && thorns.thornsDice > 0 && !contact.IsDead)
                 {
                     int back = CombatFormulas.RollDamage(GameRandom.Source, thorns.thornsDice, thorns.thornsSides, 0);
-                    CombatEvents.RaiseLog($"{CombatName} is torn by {target.Name}'s armor for {back}.");
-                    health.TakeDamage(back);
+                    CombatEvents.RaiseLog($"{attacker} is torn by {target.Name}'s armor for {back}.");
+                    contact.TakeDamage(back);
                 }
             }
             else
             {
                 CombatEvents.RaiseAttackMissed();
-                CombatEvents.RaiseLog($"{CombatName} misses {target.Name}.");
+                CombatEvents.RaiseLog($"{attacker} misses {target.Name}.");
             }
-
-            RecoveryRemaining = RecoveryTime;
         }
 
         /// <summary>

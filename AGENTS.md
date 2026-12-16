@@ -120,7 +120,7 @@ Ported from the prototype (Atom "party and combat core", 2026-12-15) and reorgan
 - The HUD threat gem reads MonsterAI.AssessThreat without altering provocation. Green is clear, amber means pursuit, red means a hostile is in attack range.
 - Tests: `Assets/Tests/EditMode` (timeline invariants, formulas, party/XP/save round trip).
 
-Not yet ported from the prototype: monster ranged attacks, directional sprite animation, torches/villagers/house screens.
+Not yet ported from the prototype: directional sprite animation, torches/villagers/house screens.
 
 ## Planned early
 

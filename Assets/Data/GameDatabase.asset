@@ -148,6 +148,7 @@ MonoBehaviour:
   monsters:
   - {fileID: 11400000, guid: 610e351ee22729648ba9179ea9bbed5f, type: 2}
   - {fileID: 11400000, guid: ce2b740c17f875a4b9925109a4855a2f, type: 2}
+  - {fileID: 11400000, guid: 58d2cc8cafbec8d4cb15afe85fce695a, type: 2}
   skills:
   - {fileID: 11400000, guid: 5b561c7f4db8c504eb9b51ac65ede581, type: 2}
   - {fileID: 11400000, guid: eeabea8c1908c1b4e9c4a17dd4cfa52e, type: 2}

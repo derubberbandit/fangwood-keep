@@ -35,6 +35,11 @@ namespace Fangwood.Data
         [Tooltip("Max distance walked in one turn-based move action.")]
         [Min(0f)] public float turnMoveDistance = 1.5f;
 
+        [Header("Ranged magic")]
+        [Tooltip("Zero is a contact attack. Positive values launch a bolt at this speed within attackRange.")]
+        [Min(0f)] public float projectileSpeed;
+        public Color projectileColor = new Color(0.25f, 0.8f, 1f);
+
         [Header("Rewards")]
         [Min(0)] public int experience = 40;
         [Tooltip("Gold dropped on death, rolled between min and max (max 0 = none).")]
