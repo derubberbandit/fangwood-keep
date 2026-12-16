@@ -1,18 +1,16 @@
 using System.Collections.Generic;
 using Fangwood.Combat;
-using Fangwood.Core;
 using Fangwood.Data;
 using Fangwood.Monsters;
 using Fangwood.Party;
 using Fangwood.Save;
 using UnityEngine;
-using UnityEngine.EventSystems;
 
 namespace Fangwood.Items
 {
     /// <summary>
-    /// Loot in one scene: drops a pile (gold + loot table items) where a monster dies, lets the party take
-    /// pickups (E for the nearest one in front, or left-click one), and saves/restores every pickup.
+    /// Loot in one scene: drops a pile (gold + loot table items) where a monster dies, handles pickups requested
+    /// by WorldInteraction, and saves/restores every pickup.
     /// Taken gold goes to the shared party purse; items go to the active member's backpack, then the others'.
     /// Whatever fits nowhere stays on the ground.
     /// </summary>
@@ -22,7 +20,7 @@ namespace Fangwood.Items
 
         [Tooltip("How far away (metres) the party can take a pickup from.")]
         [Min(0.5f)] public float pickupRange = 3f;
-        [Tooltip("E takes the nearest pickup within range that is roughly in front (dot product with facing).")]
+        [Tooltip("Minimum facing dot product for E to offer a pickup without pointing at it.")]
         [Range(-1f, 1f)] public float interactFacing = 0.3f;
         [Tooltip("Content for random loot. Empty = the SaveManager's database.")]
         public GameDatabase database;
@@ -31,7 +29,6 @@ namespace Fangwood.Items
 
         /// <summary>Pickups placed in the scene, by save id. A null value means it has been emptied/taken.</summary>
         private readonly Dictionary<string, WorldPickup> scenePickups = new Dictionary<string, WorldPickup>();
-        private Camera viewCamera;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => Instance = null;
@@ -60,57 +57,6 @@ namespace Fangwood.Items
             var roll = LootRules.Roll(GameRandom.Source, monster.definition, Database);
             if (roll.IsEmpty) return;
             SpawnPile(GroundPoint(monster.transform.position), roll.gold, roll.items);
-        }
-
-        private void Update()
-        {
-            var input = GameInput.Instance;
-            var party = PartyManager.Instance;
-            if (input == null || party == null || party.IsDefeated) return;
-
-            if (input.WasPressed(input.Interact))
-            {
-                var nearest = NearestInFront(party.transform);
-                if (nearest != null) Take(nearest);
-            }
-
-            if (input.WasPressed(input.Select) && !(EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()))
-            {
-                if (viewCamera == null) viewCamera = party.GetComponentInChildren<Camera>();
-                if (viewCamera == null) return;
-                Ray ray = viewCamera.ScreenPointToRay(input.PointerScreenPosition);
-                if (Physics.Raycast(ray, out RaycastHit hit, 50f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
-                {
-                    var pickup = hit.collider.GetComponentInParent<WorldPickup>();
-                    if (pickup == null) return;
-                    if (Distance(party.transform, pickup) <= pickupRange) Take(pickup);
-                    else CombatEvents.RaiseLog("That is too far away to reach.");
-                }
-            }
-        }
-
-        private WorldPickup NearestInFront(Transform party)
-        {
-            WorldPickup best = null;
-            float bestDistance = pickupRange;
-            foreach (var pickup in WorldPickup.All)
-            {
-                float d = Distance(party, pickup);
-                if (d > bestDistance) continue;
-                Vector3 to = pickup.transform.position - party.position;
-                to.y = 0f;
-                if (to.sqrMagnitude > 0.01f && Vector3.Dot(party.forward, to.normalized) < interactFacing) continue;
-                best = pickup;
-                bestDistance = d;
-            }
-            return best;
-        }
-
-        private static float Distance(Transform party, WorldPickup pickup)
-        {
-            Vector3 offset = pickup.transform.position - party.position;
-            offset.y = 0f;
-            return offset.magnitude;
         }
 
         /// <summary>Takes whatever fits: gold to the purse, items to backpacks. The pickup disappears once empty.</summary>

@@ -3,6 +3,7 @@ using Fangwood.Combat;
 using Fangwood.Items;
 using Fangwood.Monsters;
 using Fangwood.Party;
+using Fangwood.World;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -59,6 +60,7 @@ namespace Fangwood.UI
         private Text coords;
         private readonly List<Image> dots = new List<Image>();
         private Sprite dotSprite;
+        private SlidingDoor[] doors;
         private bool baked;
 
         public RectTransform Build(RectTransform parent, Font font, Vector2 size)
@@ -135,6 +137,9 @@ namespace Fangwood.UI
             float scale = half.x / viewRadius;
             int used = 0;
             var target = targeting != null ? targeting.CurrentTarget : null;
+            foreach (var door in doors)
+                if (door != null && !door.IsOpen)
+                    PlaceDot(ref used, door.transform.position - p, scale, half, new Color(0.4f, 0.8f, 1f), 7f);
             foreach (var monster in MonsterHealth.Living)
             {
                 if (monster == null || monster.IsDead) continue;
@@ -170,6 +175,7 @@ namespace Fangwood.UI
         private void Bake(PartyManager party)
         {
             baked = true;
+            doors = Object.FindObjectsByType<SlidingDoor>(FindObjectsInactive.Exclude);
             var level = LevelColliders();
             Bounds bounds = new Bounds(party.transform.position, new Vector3(40, 1, 40));
             bool first = true;
@@ -201,6 +207,7 @@ namespace Fangwood.UI
             foreach (var c in Object.FindObjectsByType<Collider>(FindObjectsInactive.Exclude))
             {
                 if (c.isTrigger || c is CharacterController || c.attachedRigidbody != null) continue;
+                if (c.GetComponentInParent<SlidingDoor>() != null) continue;
                 if (c.GetComponentInParent<MonsterHealth>() != null || c.GetComponentInParent<WorldPickup>() != null || c.GetComponentInParent<PartyManager>() != null) continue;
                 set.Add(c);
             }

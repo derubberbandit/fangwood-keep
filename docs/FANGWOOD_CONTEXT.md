@@ -352,8 +352,8 @@ Expected controls at this point:
 | Right Arrow | Turn right |
 | Page Up / Page Down | Vertical look |
 | Insert | Recenter vertical look |
-| Left Mouse | Select monster |
-| E | Take the nearest loot/pickup in front |
+| Left Mouse | Select a monster or use a nearby door, lever or pickup |
+| E | Use the prompted object in reach. Point at an object or face it. |
 | P / right-click portrait | Character sheet for the active or clicked member. Tabs inspect other members without changing initiative. Hover over rows for details. P or Esc closes. |
 | I | Inventory (Esc closes) |
 | F5 / F9 | Quick save / quick load |
@@ -560,9 +560,11 @@ Later: learning new skills and masteries from trainers, spell scrolls/books, mor
 ### Inventory and loot (done, first version)
 Per-member 14x9 grid backpacks (items take width x height cells), weapon/armor/shield slots that feed the existing formulas (equipping needs the item's skill), shared party gold, monster loot tables (`MonsterDefinition.goldMin/goldMax/loot`) dropped as a pile on death instead of gold going straight to the purse, placed pickups, potions (Redroot Tonic heals, Mossglass Draught restores SP), hover inspect, save v4 (backpack cells, pickups). Later: ring/amulet/helm/boot slots, two-handed weapons, a ranged slot, shops (item `value`), identify/unidentified items, dragging potions onto portraits, whether drinking in combat should cost recovery.
 
+### Doors and environmental interactions
+The west store has a hand-operated oak door. The east vault has an iron gate controlled by brass levers on both sides. WorldInteraction selects one visible WorldAction for E or a click. Interactions are free in either combat mode. Closed doors block movement and sight, and appear as blue minimap dots. The party and monsters can obstruct closing. Each door saves its destination in WorldState by stable id. Both levers follow the gate.
+
 Later:
 - more monster types,
-- doors/interactions,
 - NPCs,
 - broader world/content systems.
 

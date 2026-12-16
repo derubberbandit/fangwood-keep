@@ -1,5 +1,6 @@
 using Fangwood.Core;
 using Fangwood.Monsters;
+using Fangwood.World;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -40,8 +41,9 @@ namespace Fangwood.Combat
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
 
             Ray ray = viewCamera.ScreenPointToRay(input.PointerScreenPosition);
-            if (Physics.Raycast(ray, out RaycastHit hit, targetingRange, blockingLayers, QueryTriggerInteraction.Ignore))
+            if (Physics.Raycast(ray, out RaycastHit hit, targetingRange, blockingLayers, QueryTriggerInteraction.Collide))
             {
+                if (hit.collider.GetComponentInParent<WorldAction>() != null) return;
                 var monster = hit.collider.GetComponentInParent<MonsterHealth>();
                 if (monster != null && !monster.IsDead)
                 {

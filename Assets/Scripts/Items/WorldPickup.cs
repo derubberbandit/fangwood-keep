@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Fangwood.Data;
+using Fangwood.World;
 using UnityEngine;
 
 namespace Fangwood.Items
@@ -12,8 +13,18 @@ namespace Fangwood.Items
     /// A placed pickup can also hold random items of a treasure level (a chest); LootManager rolls them once, and
     /// from then on they are saved like any other contents.
     /// </summary>
-    public class WorldPickup : MonoBehaviour
+    public class WorldPickup : WorldAction
     {
+        public override float Range => LootManager.Instance != null ? LootManager.Instance.pickupRange : 3f;
+        public override Vector3 UsePoint => transform.position + Vector3.up * 0.15f;
+        public override string Prompt => HasUnrolledSlots ? "Search treasure" :
+            Contents.Count == 1 && gold == 0 ? "Take " + Contents[0].Name :
+            Contents.Count == 0 ? $"Take {gold} gold" : "Take loot";
+        public override void Use()
+        {
+            if (LootManager.Instance != null) LootManager.Instance.Take(this);
+        }
+
         private static readonly List<WorldPickup> all = new List<WorldPickup>();
         public static IReadOnlyList<WorldPickup> All => all;
 

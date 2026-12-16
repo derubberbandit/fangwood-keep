@@ -42,7 +42,7 @@ namespace Fangwood.Editor
 
             var content = CreateStarterContent();
             BuildScene(content);
-            Debug.Log("Fangwood: Test Room built. Press Play. Arrows move, A attacks, S quick-casts, C spellbook, K skills, I inventory, E takes loot, Enter toggles turn-based, Space waits, F5/F9 quick save/load.");
+            Debug.Log("Fangwood: Test Room built. Press Play. Arrows move, A attacks, S quick-casts, C spellbook, K skills, I inventory, E interacts, Enter toggles turn-based, Space waits, F5/F9 quick save/load.");
         }
 
         // ---------------------------------------------------------------- content
@@ -459,6 +459,7 @@ namespace Fangwood.Editor
             var hoard = Pickup(pickups.transform, "testroom.pickup.hoard", new Vector3(-8f, 0, -8f), 0);
             hoard.treasureLevel = 5;
             hoard.randomSlots = 3;
+            TestRoomDoors.Build(level.transform, party.transform, pickups.transform);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -510,7 +511,7 @@ namespace Fangwood.Editor
             go.GetComponent<MeshRenderer>().sharedMaterial = material;
         }
 
-        private static Material Material(string name, Color color)
+        internal static Material Material(string name, Color color)
         {
             string path = $"{MaterialRoot}/{name}.mat";
             var existing = AssetDatabase.LoadAssetAtPath<Material>(path);

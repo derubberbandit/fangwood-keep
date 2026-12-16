@@ -119,7 +119,7 @@ Ported from the prototype (Atom "party and combat core", 2026-12-15) and reorgan
 - HUD (Atom "portraits and minimap", 2026-12-16): `UI/PlayerHUD` draws a bottom row of oval-framed portraits (procedural pixel faces from `UI/PortraitArt`, stable per name + class) with vertical HP (left) and SP (right) bars, a recovery bar, a frame coloured by condition (green / yellow under 50% HP / red under 25% / dark dead, dimmed while recovering), a gold ring on the active member, a gold + for unspent skill points, and a hover tooltip with the old detail text. Left-click a portrait selects a ready member in RT. `UI/Minimap` (top right, north-up, + / - zoom) bakes the level once at start by probing colliders (wall = solid at chest height, floor = solid underfoot; monsters, pickups, characters and triggers ignored), then shows the party arrow, monsters (red) and pickups (gold). Sizes are Inspector fields on PlayerHUD.
 - Tests: `Assets/Tests/EditMode` (timeline invariants, formulas, party/XP/save round trip).
 
-Not yet ported from the prototype: monster ranged attacks, directional sprite animation, doors/torches/villagers/house screens, party threat indicator.
+Not yet ported from the prototype: monster ranged attacks, directional sprite animation, torches/villagers/house screens, party threat indicator.
 
 ## Planned early
 
@@ -154,7 +154,7 @@ Current visual preference:
 - S: cast the active member's quick spell (TB: the member whose turn it is)
 - P or right-click a HUD portrait opens CharacterSheetUI. Its member tabs are for inspection only. P or Esc closes the sheet.
 - C: spellbook (cast, or set the quick spell); K: skills screen (spend skill points); I: inventory; Esc closes any of them. Menus pause Real Time.
-- E: take the nearest loot pile/pickup in front (within 3 m); left-clicking a pickup in reach takes it too.
+- E or left-click uses a nearby door, switch or pickup through WorldInteraction. The HUD shows the E target. TestRoomDoors builds both side rooms.
 - Mouse left click: manually select a monster
 - Mouse remains visible/free in the Might & Magic style
 

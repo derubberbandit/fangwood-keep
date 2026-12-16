@@ -3,6 +3,7 @@ using Fangwood.Combat;
 using Fangwood.Core;
 using Fangwood.Data;
 using Fangwood.Party;
+using Fangwood.World;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -61,6 +62,9 @@ namespace Fangwood.UI
         private Text modeText;
         private Text targetText;
         private Text logText;
+        private WorldInteraction interaction;
+        private Text prompt;
+        private Image promptBack;
         private Text centerText;
         private Text effectsText;
         private Image tooltipBack;
@@ -75,6 +79,7 @@ namespace Fangwood.UI
         private void Start()
         {
             party = PartyManager.Instance;
+            interaction = party != null ? party.GetComponent<WorldInteraction>() : null;
             targeting = party != null ? party.GetComponent<TargetingSystem>() : null;
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             BuildCanvas();
@@ -134,6 +139,10 @@ namespace Fangwood.UI
                 : "";
 
             effectsText.text = DescribeEffects();
+            var focus = interaction != null ? interaction.Focus : null;
+            bool showPrompt = focus != null && !GameInput.GameplayBlocked && !party.IsDefeated;
+            if (showPrompt != promptBack.gameObject.activeSelf) promptBack.gameObject.SetActive(showPrompt);
+            if (showPrompt) prompt.text = "<color=#ffda80><b>[E]</b></color>   " + focus.Prompt;
 
             for (int i = 0; i < panels.Count && i < party.Members.Count; i++)
                 RefreshPanel(panels[i], party.Members[i], i == party.ActiveMemberIndex);
@@ -241,6 +250,15 @@ namespace Fangwood.UI
             targetText = MakeText(root, "Target", new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-300, -12), new Vector2(600, 30), 20, TextAnchor.UpperCenter);
             centerText = MakeText(root, "Center", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-400, -40), new Vector2(800, 80), 42, TextAnchor.MiddleCenter);
             centerText.color = new Color(0.9f, 0.2f, 0.2f);
+            promptBack = UiBits.Image(root, "Interaction", new Vector2(0.5f, 0.38f), Vector2.zero,
+                new Vector2(390, 40), new Color(0.06f, 0.05f, 0.04f, 0.91f));
+            UiBits.Outline(promptBack.rectTransform, new Color(0.62f, 0.5f, 0.26f), 1f);
+            prompt = MakeText(promptBack.rectTransform, "Prompt", Vector2.up, Vector2.up, Vector2.zero,
+                new Vector2(390, 40), 18, TextAnchor.MiddleCenter);
+            prompt.resizeTextForBestFit = true;
+            prompt.resizeTextMaxSize = 18;
+            prompt.horizontalOverflow = HorizontalWrapMode.Wrap;
+            promptBack.gameObject.SetActive(false);
 
             minimap = new Minimap { viewRadius = minimapRadius };
             minimap.Build(root, font, new Vector2(minimapSize, minimapSize));
