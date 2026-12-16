@@ -456,6 +456,7 @@ Owns:
 - target panel,
 - game-mode/current-actor display,
 - party-hit feedback introduced around Atom 13.
+- since 2026-12-16: portrait row (HP/SP bars, condition frame, active ring, hover details) and the top-right minimap (`Minimap`).
 
 ### `PlayerHealth.cs`
 Earlier/simple aggregate player-health script. Party health has since moved primarily into `PartyManager`; inspect whether this script is still in active use before building anything on it.
