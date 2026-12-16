@@ -55,6 +55,24 @@ namespace Fangwood.Tests
         }
 
         [UnityTest]
+        public IEnumerator ThreatTracksDistanceAndCoverWithoutClearingProvocation()
+        {
+            Assert.AreEqual(PartyThreat.Clear, MonsterAI.AssessThreat(party));
+            Approach();
+            Assert.AreEqual(PartyThreat.Pursued, MonsterAI.AssessThreat(party));
+            var wall = Obstacle();
+            var health = rat.GetComponent<MonsterHealth>();
+            health.TakeDamage(1);
+            Assert.AreEqual(PartyThreat.Clear, MonsterAI.AssessThreat(party));
+            Assert.IsTrue(health.Provoked);
+            wall.enabled = false;
+            party.GetComponent<FirstPersonController>().Teleport(new Vector3(0, 1, 2.8f), 0, 0);
+            Physics.SyncTransforms();
+            Assert.AreEqual(PartyThreat.InRange, MonsterAI.AssessThreat(party));
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator VisibleRatActsOnEntryAndKeepsItsRecovery()
         {
             Approach();

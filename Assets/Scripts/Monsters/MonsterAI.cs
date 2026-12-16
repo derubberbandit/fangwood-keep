@@ -7,6 +7,8 @@ using UnityEngine;
 
 namespace Fangwood.Monsters
 {
+    public enum PartyThreat { Clear, Pursued, InRange }
+
     /// <summary>
     /// Real time: pursue the party while aware and attack whenever recovered.
     /// Turn based: CombatTurnManager calls TakeTurnBasedAction(); out of reach the monster walks
@@ -48,7 +50,23 @@ namespace Fangwood.Monsters
         // don't provide cover. Fall back to the full query only for unusually crowded sight lines.
         private static readonly RaycastHit[] sightHits = new RaycastHit[8];
 
-        public bool IsAwareOfParty(PartyManager party)
+        // Inspecting the HUD must never change who is pursuing the party.
+        public static PartyThreat AssessThreat(PartyManager party)
+        {
+            var result = PartyThreat.Clear;
+            foreach (var monster in MonsterHealth.Living)
+            {
+                if (!monster.TryGetComponent<MonsterAI>(out var ai) || !ai.Detect(party, false)) continue;
+                if (ai.FlatOffsetToParty(party).sqrMagnitude <= ai.AttackRange * ai.AttackRange)
+                    return PartyThreat.InRange;
+                result = PartyThreat.Pursued;
+            }
+            return result;
+        }
+
+        public bool IsAwareOfParty(PartyManager party) => Detect(party, true);
+
+        private bool Detect(PartyManager party, bool updatePursuit)
         {
             if (!CanAct || party == null || party.IsDefeated) return false;
             bool nearby = FlatOffsetToParty(party).sqrMagnitude <= AggroRange * AggroRange;
@@ -67,12 +85,12 @@ namespace Fangwood.Monsters
                 var hit = hits[i].collider;
                 if (hit.transform.IsChildOf(party.transform) || hit.GetComponentInParent<MonsterHealth>() != null)
                     continue;
-                health.Provoked = false;
+                if (updatePursuit) health.Provoked = false;
                 return false;
             }
 
             // Once inside normal range, the usual escape distance applies again.
-            if (nearby) health.Provoked = false;
+            if (updatePursuit && nearby) health.Provoked = false;
             return true;
         }
 

@@ -3,6 +3,7 @@ using Fangwood.Combat;
 using Fangwood.Core;
 using Fangwood.Data;
 using Fangwood.Party;
+using Fangwood.Monsters;
 using Fangwood.World;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -60,6 +61,9 @@ namespace Fangwood.UI
         private readonly Queue<string> log = new Queue<string>();
         private Font font;
         private Text modeText;
+        private Text threatText;
+        private Image threatGem;
+        private float nextThreatCheck;
         private Text targetText;
         private Text logText;
         private WorldInteraction interaction;
@@ -131,6 +135,17 @@ namespace Fangwood.UI
                 ? $"TURN BASED   {(turns != null && turns.CurrentActorName.Length > 0 ? "Acting: " + turns.CurrentActorName : "")}"
                 : "REAL TIME";
             modeText.color = turnBased ? new Color(1f, 0.85f, 0.4f) : Color.white;
+
+            if (Time.unscaledTime >= nextThreatCheck)
+            {
+                nextThreatCheck = Time.unscaledTime + 0.15f;
+                var threat = MonsterAI.AssessThreat(party);
+                threatText.text = party.IsDefeated ? "FALLEN" : threat == PartyThreat.InRange ? "IN STRIKING RANGE" :
+                    threat == PartyThreat.Pursued ? "PURSUED" : "ALL CLEAR";
+                threatGem.color = threatText.color = party.IsDefeated ? UiKit.Muted :
+                    threat == PartyThreat.InRange ? UiKit.Warning : threat == PartyThreat.Pursued ? UiKit.Gold :
+                    new Color(0.55f, 0.94f, 0.65f);
+            }
 
             var target = targeting != null ? targeting.CurrentTarget : null;
             targetText.text = target != null
@@ -247,6 +262,15 @@ namespace Fangwood.UI
             screenFlash.raycastTarget = false;
 
             modeText = MakeText(root, "Mode", new Vector2(0, 1), new Vector2(0, 1), new Vector2(16, -12), new Vector2(700, 30), 20, TextAnchor.UpperLeft);
+            var plaque = UiBits.Image(root, "Threat", Vector2.up, new Vector2(16, -48),
+                new Vector2(208, 32), new Color(0.06f, 0.05f, 0.04f, 0.88f));
+            UiBits.Outline(plaque.rectTransform, new Color(0.6f, 0.48f, 0.27f), 1f);
+            threatGem = UiBits.Image(plaque.rectTransform, "Gem", new Vector2(0, 0.5f),
+                new Vector2(12, 0), new Vector2(12, 12), UiKit.Gold);
+            threatGem.rectTransform.pivot = Vector2.one * 0.5f;
+            threatGem.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
+            threatText = MakeText(plaque.rectTransform, "Threat label", Vector2.up, Vector2.up,
+                new Vector2(28, 0), new Vector2(176, 32), 15, TextAnchor.MiddleLeft);
             targetText = MakeText(root, "Target", new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-300, -12), new Vector2(600, 30), 20, TextAnchor.UpperCenter);
             centerText = MakeText(root, "Center", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-400, -40), new Vector2(800, 80), 42, TextAnchor.MiddleCenter);
             centerText.color = new Color(0.9f, 0.2f, 0.2f);
