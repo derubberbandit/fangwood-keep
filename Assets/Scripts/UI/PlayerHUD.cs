@@ -4,6 +4,7 @@ using Fangwood.Core;
 using Fangwood.Data;
 using Fangwood.Party;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Fangwood.UI
@@ -12,6 +13,7 @@ namespace Fangwood.UI
     /// Prototype HUD built in code (no prefab to maintain): party panels with HP and recovery bars,
     /// active-member highlight, mode and current actor, target, a short combat log, and a red screen
     /// flash when the party is hit. Replace with an authored canvas when the real UI is designed.
+    /// Left-clicking a member's panel makes them active in real time, if they are ready (turn based: initiative decides).
     /// </summary>
     public class PlayerHUD : MonoBehaviour
     {
@@ -143,6 +145,13 @@ namespace Fangwood.UI
             p.title.color = active ? new Color(1f, 0.9f, 0.5f) : Color.white;
         }
 
+        private void OnPanelClicked(int index)
+        {
+            if (party == null || party.IsDefeated) return;
+            if (GameModeManager.Instance != null && GameModeManager.Instance.IsTurnBased) return;
+            party.TrySelectReadyMember(index);
+        }
+
         private string DescribeEffects()
         {
             var lines = new List<string> { $"<color=#ffe080>Gold {party.Gold}</color>" };
@@ -192,6 +201,12 @@ namespace Fangwood.UI
             var p = new MemberPanel();
             p.background = MakeImage(root, "Member " + (index + 1), new Vector2(0.5f, 0), new Vector2(0.5f, 0), position, size, Color.black);
             var rt = p.background.rectTransform;
+            // The panel catches clicks (so they no longer pass through to monster targeting) and selects its member.
+            p.background.raycastTarget = true;
+            p.background.gameObject.AddComponent<UiPointer>().Clicked = e =>
+            {
+                if (e.button == PointerEventData.InputButton.Left) OnPanelClicked(index);
+            };
             p.title = MakeText(rt, "Title", new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -6), new Vector2(size.x - 16, 26), 18, TextAnchor.UpperLeft);
             p.stats = MakeText(rt, "Stats", new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -32), new Vector2(size.x - 16, 60), 14, TextAnchor.UpperLeft);
 

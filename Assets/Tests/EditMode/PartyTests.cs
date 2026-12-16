@@ -111,6 +111,35 @@ namespace Fangwood.Tests
             Object.DestroyImmediate(db);
         }
 
+        [Test]
+        public void PortraitClick_SelectsOnlyReadyMembers()
+        {
+            var go = new GameObject("Party");
+            var party = go.AddComponent<PartyManager>();
+            var a = new PartyMember("A", fighter);
+            var b = new PartyMember("B", fighter);
+            var c = new PartyMember("C", fighter);
+            var d = new PartyMember("D", fighter);
+            party.SetMembers(new[] { a, b, c, d }, 0);
+
+            Assert.IsTrue(party.TrySelectReadyMember(2), "a ready member can be clicked");
+            Assert.AreEqual(2, party.ActiveMemberIndex);
+
+            b.BeginRecovery(1f);
+            Assert.IsFalse(party.TrySelectReadyMember(1), "still recovering");
+            Assert.AreEqual(2, party.ActiveMemberIndex, "selection unchanged");
+
+            d.TakeDamage(9999);
+            Assert.IsFalse(party.TrySelectReadyMember(3), "dead");
+            Assert.IsFalse(party.TrySelectReadyMember(7), "out of range");
+            Assert.AreEqual(2, party.ActiveMemberIndex);
+
+            b.AdvanceRecovery(1f);
+            Assert.IsTrue(party.TrySelectReadyMember(1), "recovered again");
+            Assert.AreEqual(1, party.ActiveMemberIndex);
+            Object.DestroyImmediate(go);
+        }
+
         private static void SetId(GameDataAsset asset, string id)
         {
             var field = typeof(GameDataAsset).GetField("id", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);

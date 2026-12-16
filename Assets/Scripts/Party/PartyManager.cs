@@ -182,6 +182,17 @@ namespace Fangwood.Party
 
         public void SelectMember(PartyMember member) => SelectMember(members.IndexOf(member));
 
+        /// <summary>
+        /// Portrait click: makes the member active only if they are ready to act (alive and recovered).
+        /// False (selection unchanged) otherwise.
+        /// </summary>
+        public bool TrySelectReadyMember(int index)
+        {
+            if (index < 0 || index >= members.Count || !members[index].IsReady) return false;
+            ActiveMemberIndex = index;
+            return true;
+        }
+
         /// <summary>Moves selection to the next ready member after the current one. False if none is ready.</summary>
         public bool SelectNextReadyMember()
         {
