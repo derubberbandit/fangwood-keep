@@ -25,6 +25,7 @@ namespace Fangwood.UI
         /// <summary>The party member the menu shows.</summary>
         protected PartyMember Member { get; private set; }
 
+        protected virtual bool ShowMemberTabs => true;
         protected abstract string MenuName { get; }
         protected abstract Vector2 PanelSize { get; }
         protected abstract InputAction ToggleAction(GameInput input);
@@ -43,8 +44,7 @@ namespace Fangwood.UI
             if (input.MenuPressed(ToggleAction(input)))
             {
                 if (IsOpen) Close();
-                else if (openMenu == null || openMenu == this) Open();
-                else { openMenu.Close(); Open(); }
+                else Open();
             }
             else if (IsOpen && input.MenuPressed(input.CloseMenu))
             {
@@ -58,6 +58,7 @@ namespace Fangwood.UI
         {
             var party = PartyManager.Instance;
             if (IsOpen || party == null || party.Members.Count == 0) return;
+            if (openMenu != null && openMenu != this) openMenu.Close();
             if (canvasRoot == null) BuildFrame();
 
             IsOpen = true;
@@ -80,7 +81,7 @@ namespace Fangwood.UI
             if (canvasRoot != null) canvasRoot.gameObject.SetActive(false);
         }
 
-        private void OnDisable() => Close();
+        protected virtual void OnDisable() => Close();
 
         protected void ShowMember(PartyMember member)
         {
@@ -94,7 +95,7 @@ namespace Fangwood.UI
             if (!IsOpen) return;
             for (int i = Content.childCount - 1; i >= 0; i--)
                 Destroy(Content.GetChild(i).gameObject);
-            BuildMemberTabs();
+            if (ShowMemberTabs) BuildMemberTabs();
             Build();
         }
 

@@ -50,6 +50,7 @@ namespace Fangwood.Editor
         private class StarterContent
         {
             public CharacterClassDefinition fighter, cleric, rogue, mage;
+            public HuntQuestDefinition bellQuest;
             public MonsterDefinition skeleton, rat, gravecaller;
             public ItemDefinition tonic, draught, blade, jerkin, buckler;
             public GameDatabase database;
@@ -114,6 +115,7 @@ namespace Fangwood.Editor
                     SpellPointAttribute.None, 0, 100, dagger, leather, null),
                 mage = Class("Mage", new CharacterAttributes { might = 8, intellect = 18, personality = 10, endurance = 6, accuracy = 8, speed = 6, luck = 10 },
                     SpellPointAttribute.Intellect, 20, 100, staff, robes, null),
+                bellQuest = TestRoomQuest.BellQuest(),
                 gravecaller = Gravecaller(),
                 skeleton = Monster("Skeleton", level: 3, hp: 12, ac: 6, dice: 1, sides: 4, reaction: 0.9f, recovery: 1.2f,
                     speed: 2f, xp: 60, color: new Color(0.88f, 0.86f, 0.76f), height: 1.8f),
@@ -161,6 +163,7 @@ namespace Fangwood.Editor
             database.items = FindAll<ItemDefinition>();
             database.spells = FindAll<SpellDefinition>();
             database.monsters = FindAll<MonsterDefinition>();
+            database.quests = FindAll<HuntQuestDefinition>();
             database.skills = FindAll<SkillDefinition>();
             database.enchantments = FindAll<EnchantmentDefinition>();
             EditorUtility.SetDirty(database);
@@ -376,7 +379,7 @@ namespace Fangwood.Editor
 
         private static string IdFor(ScriptableObject asset, string displayName)
         {
-            string prefix = asset is ItemDefinition ? "item" : asset is MonsterDefinition ? "monster" : asset is CharacterClassDefinition ? "class"
+            string prefix = asset is HuntQuestDefinition ? "quest" : asset is ItemDefinition ? "item" : asset is MonsterDefinition ? "monster" : asset is CharacterClassDefinition ? "class"
                 : asset is SkillDefinition ? "skill" : asset is SpellDefinition ? "spell" : "data";
             return prefix + "." + displayName.Trim().ToLowerInvariant().Replace(' ', '_');
         }
@@ -487,6 +490,7 @@ namespace Fangwood.Editor
             hoard.treasureLevel = 5;
             hoard.randomSlots = 3;
             TestRoomDoors.Build(level.transform, party.transform, pickups.transform);
+            TestRoomQuest.Build(systems, level.transform, content.bellQuest);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);

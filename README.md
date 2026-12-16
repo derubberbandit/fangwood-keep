@@ -16,6 +16,8 @@ Use the arrow keys to move and turn. Click a monster to target it, hold **A** to
 
 Press **I** for inventory, **K** for skills, **C** for the spellbook, **S** to quick-cast, and **E** to use the object named in the prompt. Left-clicking a nearby object also works.
 
+Press **J** for the party journal. Talk to Edda, the bellkeeper marked in green near the west store, to begin **A Bell for the Lost**. Look for the Gravecaller in the northwest. Keep moving when it casts.
+
 From spawn, face the oak door on the left to open the store. Use the brass lever beside the iron gate on the right to enter the vault. A second lever inside operates the same gate. Blue minimap dots mark closed doors.
 
 All art, audio and text in this project are original or properly licensed.

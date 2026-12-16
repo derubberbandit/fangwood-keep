@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b75cf6ec1c574317bebb5f5e4486ee4a, type: 3}
+  m_Name: A Bell for the Lost
+  m_EditorClassIdentifier: Fangwood::Fangwood.Data.HuntQuestDefinition
+  id: quest.a_bell_for_the_lost
+  displayName: A Bell for the Lost
+  description: 'Defeat the Gravecaller in the northwest of the yard. Its cold magic
+    strikes where you stood when it cast.
+
+
+    Return to Edda by the west store
+    for payment.'
+  icon: {fileID: 0}
+  giverName: Edda
+  giverTitle: KEEPER OF THE SOUTH BELL
+  giverSprite: {fileID: 21300000, guid: a0ef8ac82ef89b242b4116b0981e80b9, type: 3}
+  targetSaveId: testroom.gravecaller.1
+  offer: 'I cut the rope three nights ago. Still the bell rings, and every time it
+    does, another name wears off a grave.
+
+
+    The Gravecaller waits in the northwest
+    corner. Will you silence it before my son''s name is gone?'
+  reminder: Follow the west wall north. Watch for that blue light. When it leaves
+    the creature's hands, step away from where you stood.
+  success: 'Did you hear it? A single note, then quiet.
+
+
+    His name is still there.
+    I traced it with my thumb this morning. Take what I can give you.'
+  thanks: The bell is quiet. Edda has tied a new rope, and the names of the lost
+    are safe.
+  directions: Speak to Edda by the west store, just left of the southern entrance.
+  gold: 75
+  experience: 400

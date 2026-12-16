@@ -145,6 +145,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 8539d735a4d0ee645b1c4c7ff3706f8c, type: 2}
   - {fileID: 11400000, guid: ff7aac0bca3d8924e88214b58e698617, type: 2}
   - {fileID: 11400000, guid: d51831bb74c1e964384b7a10120a5fa7, type: 2}
+  quests:
+  - {fileID: 11400000, guid: a854f4b014ed98b4d8ec027ff7b403ce, type: 2}
   monsters:
   - {fileID: 11400000, guid: 610e351ee22729648ba9179ea9bbed5f, type: 2}
   - {fileID: 11400000, guid: ce2b740c17f875a4b9925109a4855a2f, type: 2}

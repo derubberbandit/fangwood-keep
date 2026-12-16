@@ -42,6 +42,8 @@ namespace Fangwood.Save
         /// <summary>Runtime world flags (doors, chests, quests). Saved and restored with the game.</summary>
         public WorldState World => world;
 
+        public bool WasKilled(string id) => !string.IsNullOrEmpty(id) && killedMonsters.ContainsKey(id);
+
         public static string SlotName(int index) => (index + 1).ToString();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

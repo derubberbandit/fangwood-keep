@@ -40,6 +40,7 @@ namespace Fangwood.Core
         // Menu toggles (System map). Menus read these with MenuPressed, which works while gameplay is blocked.
         public InputAction Spellbook { get; private set; }
         public InputAction Skills { get; private set; }
+        public InputAction Journal { get; private set; }
         public InputAction CharacterSheet { get; private set; }
         public InputAction Inventory { get; private set; }
         public InputAction CloseMenu { get; private set; }
@@ -101,6 +102,7 @@ namespace Fangwood.Core
                 QuickLoad = system.FindAction("QuickLoad", false);
                 Spellbook = system.FindAction("Spellbook", false);
                 Skills = system.FindAction("Skills", false);
+                Journal = system.FindAction("Journal", false);
                 CharacterSheet = system.FindAction("CharacterSheet", false);
                 Inventory = system.FindAction("Inventory", false);
                 CloseMenu = system.FindAction("CloseMenu", false);

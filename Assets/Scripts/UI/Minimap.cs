@@ -60,6 +60,7 @@ namespace Fangwood.UI
         private Text coords;
         private readonly List<Image> dots = new List<Image>();
         private Sprite dotSprite;
+        private QuestGiver[] givers;
         private SlidingDoor[] doors;
         private bool baked;
 
@@ -137,6 +138,9 @@ namespace Fangwood.UI
             float scale = half.x / viewRadius;
             int used = 0;
             var target = targeting != null ? targeting.CurrentTarget : null;
+            foreach (var giver in givers)
+                if (giver != null && giver.isActiveAndEnabled)
+                    PlaceDot(ref used, giver.transform.position - p, scale, half, new Color(0.35f, 1f, 0.62f), 9f);
             foreach (var door in doors)
                 if (door != null && !door.IsOpen)
                     PlaceDot(ref used, door.transform.position - p, scale, half, new Color(0.4f, 0.8f, 1f), 7f);
@@ -175,6 +179,7 @@ namespace Fangwood.UI
         private void Bake(PartyManager party)
         {
             baked = true;
+            givers = Object.FindObjectsByType<QuestGiver>(FindObjectsInactive.Exclude);
             doors = Object.FindObjectsByType<SlidingDoor>(FindObjectsInactive.Exclude);
             var level = LevelColliders();
             Bounds bounds = new Bounds(party.transform.position, new Vector3(40, 1, 40));
