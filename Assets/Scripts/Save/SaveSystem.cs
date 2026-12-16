@@ -137,8 +137,8 @@ namespace Fangwood.Save
             // Write a temp file first so a crash mid-write never destroys the previous save.
             string temp = path + ".tmp";
             File.WriteAllText(temp, ToJson(data));
-            if (File.Exists(path)) File.Delete(path);
-            File.Move(temp, path);
+            if (File.Exists(path)) File.Replace(temp, path, null);
+            else File.Move(temp, path);
         }
 
         public static bool TryRead(string slot, out SaveData data)

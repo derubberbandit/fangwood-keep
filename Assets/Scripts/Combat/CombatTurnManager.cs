@@ -76,7 +76,8 @@ namespace Fangwood.Combat
             if (party != null) timeline.Begin(party.Members);
             else timeline.Clear();
             Debug.Log("Turn-based initiative begins.");
-            AdvanceToNextActor();
+            if (ProjectileFlight.AnyPending) StartCoroutine(PresentationBeat(0f));
+            else AdvanceToNextActor();
         }
 
         private void EndTurnBased()
@@ -150,6 +151,8 @@ namespace Fangwood.Combat
         private IEnumerator PresentationBeat(float seconds)
         {
             waitingForPresentation = true;
+            // Impacts resolve before the next turn, even when switching from real time mid-flight.
+            while (ProjectileFlight.AnyPending) yield return null;
             // Even a zero delay waits one frame, so two visible actions never resolve in the same frame.
             if (seconds > 0f) yield return new WaitForSeconds(seconds);
             else yield return null;
@@ -167,14 +170,13 @@ namespace Fangwood.Combat
 
         /// <summary>
         /// Called by PlayerAttack / SpellCaster after the current party member committed an action and its
-        /// recovery was set. Starts the presentation beat before the next actor. extraPresentation adds real
-        /// seconds for actions that take visible time to resolve (a spell bolt in flight); it never changes order.
+        /// recovery was set. Any outstanding flight resolves before the presentation beat.
         /// </summary>
-        public void CompletePartyAction(float extraPresentation = 0f)
+        public void CompletePartyAction()
         {
             if (CurrentPartyMember == null) return;
             CurrentPartyMember = null;
-            StartCoroutine(PresentationBeat(actionPresentationDelay + Mathf.Max(0f, extraPresentation)));
+            StartCoroutine(PresentationBeat(actionPresentationDelay));
         }
 
         /// <summary>The current party member passes: they still spend their base recovery.</summary>

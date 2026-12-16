@@ -110,6 +110,12 @@ namespace Fangwood.Save
                 return false;
             }
 
+            if (ProjectileFlight.AnyPending)
+            {
+                CombatEvents.RaiseLog("Wait for the shot to land, then save again.");
+                return false;
+            }
+
             try
             {
                 SaveSystem.Write(slot, Capture());

@@ -145,14 +145,13 @@ namespace Fangwood.Magic
             // Committed from here on.
             caster.TrySpendSpellPoints(spell.spellPointCost);
             int rank = caster.SpellPower(spell);
-            float extraPresentation = 0f;
             CombatEvents.RaiseSpellCast();
 
             switch (spell.targeting)
             {
                 case SpellTargeting.Projectile:
                 case SpellTargeting.ProjectileBurst:
-                    extraPresentation = LaunchBolt(caster, spell, rank);
+                    LaunchBolt(caster, spell, rank);
                     break;
                 case SpellTargeting.Enemy:
                     CastAtEnemy(caster, spell, rank);
@@ -170,7 +169,7 @@ namespace Fangwood.Magic
             if (IsTurnBased)
             {
                 var turns = CombatTurnManager.Instance;
-                if (turns != null) turns.CompletePartyAction(extraPresentation);
+                if (turns != null) turns.CompletePartyAction();
             }
             else
             {
@@ -191,8 +190,8 @@ namespace Fangwood.Magic
         private Vector3 EyePosition => eye != null ? eye.transform.position : transform.position + Vector3.up * 0.6f;
         private Vector3 EyeForward => eye != null ? eye.transform.forward : transform.forward;
 
-        /// <summary>Launches a bolt; damage lands when it arrives. Returns the flight time.</summary>
-        private float LaunchBolt(PartyMember caster, SpellDefinition spell, int rank)
+        /// <summary>Launches a bolt; damage lands when it arrives.</summary>
+        private void LaunchBolt(PartyMember caster, SpellDefinition spell, int rank)
         {
             var target = targeting.CurrentTarget;
             bool valid = IsValidTarget(target, spell, out string reason);
@@ -232,7 +231,6 @@ namespace Fangwood.Magic
                     else CombatEvents.RaiseLog($"{casterName}'s {spell.DisplayName} finds nothing left to hit.");
                 }
             });
-            return flight;
         }
 
         private static void Burst(string casterName, SpellDefinition spell, Vector3 center, int amount)

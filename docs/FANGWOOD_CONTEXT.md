@@ -356,7 +356,7 @@ Expected controls at this point:
 | E | Use the prompted object in reach. Point at an object or face it. |
 | P / right-click portrait | Character sheet for the active or clicked member. Tabs inspect other members without changing initiative. Hover over rows for details. P or Esc closes. |
 | I | Inventory (Esc closes) |
-| F5 / F9 | Quick save / quick load |
+| F5 / F9 | Quick save / quick load. During projectile flight the game asks you to retry saving after impact. |
 | Shift+F1 / F2 / F3 | Save to slot 1 / 2 / 3 |
 | Ctrl+F1 / F2 / F3 | Load slot 1 / 2 / 3 |
 

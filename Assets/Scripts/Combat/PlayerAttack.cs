@@ -65,8 +65,8 @@ namespace Fangwood.Combat
             if (turnBased)
             {
                 if (turns == null || !turns.IsWaitingForPartyInput) return;
-                float extraPresentation = Attack(turns.CurrentPartyMember);
-                turns.CompletePartyAction(extraPresentation);
+                Attack(turns.CurrentPartyMember);
+                turns.CompletePartyAction();
             }
             else
             {
@@ -83,28 +83,28 @@ namespace Fangwood.Combat
 
         /// <summary>
         /// Resolves one committed attack (melee, or a shot for a member with a ranged weapon whose target is not in
-        /// melee reach) and starts the attacker's recovery. Returns extra presentation seconds (an arrow's flight).
+        /// melee reach) and starts the attacker's recovery.
         /// </summary>
-        private float Attack(PartyMember attacker)
+        private void Attack(PartyMember attacker)
         {
             MonsterHealth target = targeting.CurrentTarget;
             bool inReach = CanReach(target, meleeRange, out _);
             var kind = attacker.ChooseAttack(inReach);
-            float extraPresentation = kind == AttackKind.Ranged ? Shoot(attacker, target) : Melee(attacker, target);
+            if (kind == AttackKind.Ranged) Shoot(attacker, target);
+            else Melee(attacker, target);
 
             // Hit, miss or air: the action is spent.
             attacker.BeginRecovery(attacker.RecoveryTimeFor(kind));
-            return extraPresentation;
         }
 
-        private float Melee(PartyMember attacker, MonsterHealth target)
+        private void Melee(PartyMember attacker, MonsterHealth target)
         {
             CombatEvents.RaisePartyAttackSwung();
             if (!CanReach(target, meleeRange, out string reason))
             {
                 CombatEvents.RaiseAttackMissed();
                 CombatEvents.RaiseLog($"{attacker.Name} swings at the air{Because(reason)}.");
-                return 0f;
+                return;
             }
 
             target.Provoked = true;
@@ -122,14 +122,13 @@ namespace Fangwood.Combat
                 CombatEvents.RaiseAttackMissed();
                 CombatEvents.RaiseLog($"{attacker.Name} misses {target.DisplayName} ({chance:P0}).");
             }
-            return 0f;
         }
 
         /// <summary>
         /// Fires the ranged weapon. The hit is rolled now and lands when the arrow arrives (if the target still
-        /// lives). With no valid target the arrow flies straight ahead into the air. Returns the flight time.
+        /// lives). With no valid target the arrow flies straight ahead into the air.
         /// </summary>
-        private float Shoot(PartyMember attacker, MonsterHealth target)
+        private void Shoot(PartyMember attacker, MonsterHealth target)
         {
             CombatEvents.RaisePartyShot();
             bool valid = CanReach(target, rangedRange, out string reason);
@@ -182,7 +181,6 @@ namespace Fangwood.Combat
                     CombatEvents.RaiseLog($"{name}'s shot misses {target.DisplayName} ({chance:P0}).");
                 }
             });
-            return flight;
         }
 
         private static string Describe(MeleeHit hit) =>

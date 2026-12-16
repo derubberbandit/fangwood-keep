@@ -1,4 +1,5 @@
 using System;
+using Fangwood.Combat;
 using UnityEngine;
 
 namespace Fangwood.Magic
@@ -7,13 +8,9 @@ namespace Fangwood.Magic
     /// Placeholder spell bolt: a glowing ball with a light that flies in a straight line, calls back on arrival,
     /// then flashes (bigger for bursts) and removes itself. Pure presentation; the caster decides the outcome.
     /// </summary>
-    public class SpellProjectile : MonoBehaviour
+    public class SpellProjectile : ProjectileFlight
     {
-        private Vector3 from, to;
-        private float flightTime, elapsed;
         private float burstRadius;
-        private Action onArrive;
-        private bool arrived;
         private float flashTime;
         private Light glow;
         private Material material;
@@ -25,16 +22,14 @@ namespace Fangwood.Magic
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             go.name = "Spell Bolt";
+            go.GetComponent<Collider>().enabled = false;
             Destroy(go.GetComponent<Collider>());
             go.transform.position = from;
             go.transform.localScale = Vector3.one * 0.3f;
 
             var projectile = go.AddComponent<SpellProjectile>();
-            projectile.from = from;
-            projectile.to = to;
-            projectile.flightTime = Mathf.Max(0.01f, flightTime);
+            projectile.BeginFlight(from, to, flightTime, onArrive);
             projectile.burstRadius = burstRadius;
-            projectile.onArrive = onArrive;
             projectile.color = color;
 
             var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
@@ -58,17 +53,7 @@ namespace Fangwood.Magic
 
         private void Update()
         {
-            if (!arrived)
-            {
-                elapsed += Time.deltaTime;
-                float t = Mathf.Clamp01(elapsed / flightTime);
-                transform.position = Vector3.Lerp(from, to, t);
-                if (t < 1f) return;
-
-                arrived = true;
-                try { onArrive?.Invoke(); }
-                catch (Exception e) { Debug.LogException(e); }
-            }
+            if (!Arrived()) return;
 
             // Impact flash.
             flashTime += Time.deltaTime;
