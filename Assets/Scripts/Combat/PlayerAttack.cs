@@ -1,4 +1,5 @@
 using Fangwood.Core;
+using Fangwood.Data;
 using Fangwood.Monsters;
 using Fangwood.Party;
 using UnityEngine;
@@ -82,9 +83,12 @@ namespace Fangwood.Combat
                 float chance = CombatFormulas.PartyHitChance(attacker.AttackRating, target.ArmorClass);
                 if (CombatFormulas.RollHit(GameRandom.Source, chance))
                 {
-                    int damage = attacker.RollMeleeDamage(GameRandom.Source);
-                    CombatEvents.RaiseLog($"{attacker.Name} hits {target.DisplayName} for {damage}.");
-                    target.TakeDamage(damage);
+                    var d = target.definition;
+                    var hit = attacker.RollMeleeHit(GameRandom.Source, d != null ? d.family : MonsterFamily.None, d != null ? d.resistances : null);
+                    string detail = hit.extra != null ? $" ({hit.physical} + {hit.extra})" : "";
+                    CombatEvents.RaiseLog($"{attacker.Name} hits {target.DisplayName} for {hit.total}{detail}{(hit.bane ? ", a bane strike" : "")}.");
+                    target.TakeDamage(hit.total);
+                    ApplyOnHitEffects(attacker, target, hit.total);
                 }
                 else
                 {
@@ -95,6 +99,24 @@ namespace Fangwood.Combat
 
             // Hit, miss or air: the action is spent.
             attacker.BeginRecovery(attacker.AttackRecoveryTime);
+        }
+
+        /// <summary>Weapon enchantments that act on a hit: life steal, spell points, delaying the target's next action.</summary>
+        private static void ApplyOnHitEffects(PartyMember attacker, MonsterHealth target, int damage)
+        {
+            var e = attacker.EquipmentBonuses;
+            if (e.lifeStealPercent > 0)
+            {
+                int healed = attacker.Heal(Mathf.Max(1, damage * e.lifeStealPercent / 100));
+                if (healed > 0) CombatEvents.RaiseLog($"{attacker.Name} drinks {healed} HP from the wound.");
+            }
+            if (e.spellPointsOnHit > 0 && attacker.MaxSpellPoints > 0)
+                attacker.RestoreSpellPoints(e.spellPointsOnHit);
+            if (e.targetDelay > 0f && target != null && !target.IsDead)
+            {
+                var ai = target.GetComponent<Monsters.MonsterAI>();
+                if (ai != null) ai.RecoveryRemaining += e.targetDelay;
+            }
         }
 
         private bool CanReach(MonsterHealth target, out string reason)

@@ -63,6 +63,14 @@ namespace Fangwood.Combat
             return Math.Max(1, total);
         }
 
+        /// <summary>Damage after resistance: amount x 50 / (50 + resistance). Rounded to nearest; 0 stays 0.</summary>
+        public static int ResistedDamage(int amount, int resistance)
+        {
+            if (amount <= 0) return 0;
+            if (resistance <= 0) return amount;
+            return (int)Math.Round(amount * 50.0 / (50.0 + resistance), MidpointRounding.AwayFromZero);
+        }
+
         public static float Clamp(float value, float min, float max) =>
             value < min ? min : (value > max ? max : value);
     }

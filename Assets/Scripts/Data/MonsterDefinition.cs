@@ -15,6 +15,14 @@ namespace Fangwood.Data
         [Min(0)] public int damageDiceCount = 1;
         [Min(1)] public int damageDiceSides = 4;
         public int damageBonus;
+        [Tooltip("What kind of damage its attacks do; party resistances reduce it.")]
+        public DamageType attackDamageType = DamageType.Physical;
+        [Tooltip("Resistance points per damage type. 50 halves that damage.")]
+        public Resistances resistances = new Resistances();
+        [Tooltip("Bane weapons do double damage to their family.")]
+        public MonsterFamily family = MonsterFamily.None;
+        [Tooltip("Chance on a hit to break one of the struck character's equipped items (rust, acid, crushing blows).")]
+        [Range(0f, 100f)] public float breakChancePercent;
 
         [Header("Timing (lower is faster)")]
         [Min(0.05f)] public float reactionTime = 0.9f;
@@ -32,6 +40,8 @@ namespace Fangwood.Data
         [Tooltip("Gold dropped on death, rolled between min and max (max 0 = none).")]
         [Min(0)] public int goldMin;
         [Min(0)] public int goldMax;
+        [Tooltip("Treasure level 1-6 for random loot entries (randomTreasureLevel -1).")]
+        [Range(1, 6)] public int treasureLevel = 1;
         [Tooltip("Each entry is rolled on its own, so a monster can drop several items or none.")]
         public List<LootDrop> loot = new List<LootDrop>();
 

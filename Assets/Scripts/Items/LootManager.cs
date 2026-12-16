@@ -24,6 +24,10 @@ namespace Fangwood.Items
         [Min(0.5f)] public float pickupRange = 3f;
         [Tooltip("E takes the nearest pickup within range that is roughly in front (dot product with facing).")]
         [Range(-1f, 1f)] public float interactFacing = 0.3f;
+        [Tooltip("Content for random loot. Empty = the SaveManager's database.")]
+        public GameDatabase database;
+
+        private GameDatabase Database => database != null ? database : SaveManager.Instance != null ? SaveManager.Instance.database : null;
 
         /// <summary>Pickups placed in the scene, by save id. A null value means it has been emptied/taken.</summary>
         private readonly Dictionary<string, WorldPickup> scenePickups = new Dictionary<string, WorldPickup>();
@@ -53,7 +57,7 @@ namespace Fangwood.Items
 
         private void OnMonsterDied(MonsterHealth monster)
         {
-            var roll = LootRules.Roll(GameRandom.Source, monster.definition);
+            var roll = LootRules.Roll(GameRandom.Source, monster.definition, Database);
             if (roll.IsEmpty) return;
             SpawnPile(GroundPoint(monster.transform.position), roll.gold, roll.items);
         }
@@ -114,6 +118,7 @@ namespace Fangwood.Items
         {
             var party = PartyManager.Instance;
             if (pickup == null || party == null) return;
+            EnsureRolled(pickup);
 
             if (pickup.gold > 0)
             {
@@ -122,45 +127,61 @@ namespace Fangwood.Items
                 pickup.gold = 0;
             }
 
-            for (int i = 0; i < pickup.items.Count; i++)
+            var contents = pickup.Contents;
+            for (int i = 0; i < contents.Count; i++)
             {
-                var item = pickup.items[i];
+                var item = contents[i];
                 if (item == null) continue;
+                string name = item.Name;
                 var receiver = party.GiveItem(item);
                 if (receiver != null)
                 {
-                    CombatEvents.RaiseLog($"{receiver.Name} takes the {item.DisplayName}.");
-                    pickup.items[i] = null;
+                    CombatEvents.RaiseLog($"{receiver.Name} takes the {name}.");
+                    contents[i] = null;
                 }
                 else
                 {
-                    CombatEvents.RaiseLog($"No room in any pack for the {item.DisplayName}.");
+                    CombatEvents.RaiseLog($"No room in any pack for the {name}.");
                 }
             }
-            pickup.items.RemoveAll(i => i == null);
+            contents.RemoveAll(i => i == null);
 
             if (pickup.IsEmpty) Remove(pickup);
         }
 
         /// <summary>Puts an item on the ground just in front of the party (inventory overflow).</summary>
-        public void DropInFrontOfParty(ItemDefinition item)
+        public void DropInFrontOfParty(ItemInstance item)
         {
             var party = PartyManager.Instance;
             if (item == null || party == null) return;
             var at = party.transform.position + party.transform.forward * 1.2f;
-            SpawnPile(GroundPoint(at), 0, new List<ItemDefinition> { item });
-            CombatEvents.RaiseLog($"The {item.DisplayName} is left on the ground.");
+            SpawnPile(GroundPoint(at), 0, new List<ItemInstance> { item });
+            CombatEvents.RaiseLog($"The {item.Name} is left on the ground.");
         }
 
-        public WorldPickup SpawnPile(Vector3 position, int gold, List<ItemDefinition> items)
+        public WorldPickup SpawnPile(Vector3 position, int gold, List<ItemInstance> items)
         {
             var go = new GameObject("Loot Pile");
             go.transform.position = position;
             var pickup = go.AddComponent<WorldPickup>();
             pickup.IsDropped = true;
+            pickup.Rolled = true;
             pickup.gold = Mathf.Max(0, gold);
-            if (items != null) pickup.items.AddRange(items);
+            if (items != null) pickup.Contents.AddRange(items);
             return pickup;
+        }
+
+        /// <summary>Rolls a chest's random slots the first time anything needs its contents.</summary>
+        public void EnsureRolled(WorldPickup pickup)
+        {
+            if (pickup == null || !pickup.HasUnrolledSlots) return;
+            pickup.Rolled = true;
+            for (int i = 0; i < pickup.randomSlots; i++)
+            {
+                var item = LootRules.RollChestSlot(GameRandom.Source, Database, pickup.treasureLevel, out int gold);
+                pickup.gold += gold;
+                if (item != null) pickup.Contents.Add(item);
+            }
         }
 
         private void Remove(WorldPickup pickup)
@@ -189,7 +210,7 @@ namespace Fangwood.Items
             foreach (var pair in scenePickups)
             {
                 var save = new PickupSave { id = pair.Key };
-                if (pair.Value != null) Fill(save, pair.Value);
+                if (pair.Value != null) { EnsureRolled(pair.Value); Fill(save, pair.Value); }
                 list.Add(save);
             }
             foreach (var pickup in WorldPickup.All)
@@ -206,8 +227,8 @@ namespace Fangwood.Items
             var p = pickup.transform.position;
             save.x = p.x; save.y = p.y; save.z = p.z;
             save.gold = pickup.gold;
-            foreach (var item in pickup.items)
-                if (item != null) save.itemIds.Add(item.Id);
+            foreach (var item in pickup.Contents)
+                if (item != null) save.items.Add(item.ToSave<ItemSave>());
         }
 
         /// <summary>Applies saved pickups to the freshly loaded scene. Placed pickups missing from the save keep their scene contents.</summary>
@@ -217,13 +238,12 @@ namespace Fangwood.Items
             foreach (var entry in saved)
             {
                 if (entry == null) continue;
-                var items = new List<ItemDefinition>();
-                if (entry.itemIds != null && database != null)
-                    foreach (var id in entry.itemIds)
+                var items = new List<ItemInstance>();
+                if (entry.items != null && database != null)
+                    foreach (var itemSave in entry.items)
                     {
-                        var item = database.Get<ItemDefinition>(id);
+                        var item = ItemInstance.FromSave(itemSave, database);
                         if (item != null) items.Add(item);
-                        else Debug.LogWarning($"LootManager: save references unknown item id '{id}'; skipped.", this);
                     }
 
                 if (string.IsNullOrEmpty(entry.id))
@@ -240,8 +260,9 @@ namespace Fangwood.Items
                 }
                 if (pickup == null) continue;
                 pickup.gold = entry.gold;
-                pickup.items.Clear();
-                pickup.items.AddRange(items);
+                pickup.Rolled = true;
+                pickup.Contents.Clear();
+                pickup.Contents.AddRange(items);
                 if (pickup.IsEmpty) Remove(pickup);
             }
         }

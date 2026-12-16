@@ -95,8 +95,39 @@ namespace Fangwood.Save
                 character.inventoryItemIds = new List<string>();
             }
 
+            // 4 -> 5: items become records. Old ids become identified, unbroken items with nothing rolled on them;
+            // the three old equipment ids move into the matching slots.
+            foreach (var pickup in data.pickups)
+            {
+                if (pickup == null) continue;
+                if (pickup.items == null) pickup.items = new List<ItemSave>();
+                if (data.version < 5)
+                    foreach (var id in pickup.itemIds)
+                        if (!string.IsNullOrEmpty(id)) pickup.items.Add(new ItemSave { id = id });
+                pickup.itemIds = new List<string>();
+            }
+            foreach (var character in data.party)
+            {
+                if (character == null) continue;
+                if (character.equipment == null) character.equipment = new List<EquippedItemSave>();
+                if (data.version < 5)
+                {
+                    AddEquipped(character, character.weaponId, "MainHand");
+                    AddEquipped(character, character.armorId, "Armor");
+                    AddEquipped(character, character.shieldId, "OffHand");
+                }
+                character.weaponId = character.armorId = character.shieldId = null;
+                foreach (var item in character.inventory)
+                    if (item != null && item.enchantments == null) item.enchantments = new List<EnchantmentSave>();
+            }
+
             data.version = SaveData.CurrentVersion;
             return true;
+        }
+
+        private static void AddEquipped(CharacterSave character, string id, string slot)
+        {
+            if (!string.IsNullOrEmpty(id)) character.equipment.Add(new EquippedItemSave { id = id, slot = slot });
         }
 
         public static void Write(string slot, SaveData data)

@@ -3,21 +3,6 @@ using Fangwood.Data;
 
 namespace Fangwood.Items
 {
-    /// <summary>One carried item: what it is and where its top-left cell sits in an inventory grid.</summary>
-    public class ItemInstance
-    {
-        public ItemDefinition Definition { get; }
-        public int X { get; internal set; }
-        public int Y { get; internal set; }
-
-        public ItemInstance(ItemDefinition definition) { Definition = definition; }
-
-        public int Width => Definition != null ? System.Math.Max(1, Definition.width) : 1;
-        public int Height => Definition != null ? System.Math.Max(1, Definition.height) : 1;
-
-        public bool Covers(int x, int y) => x >= X && x < X + Width && y >= Y && y < Y + Height;
-    }
-
     /// <summary>
     /// A character's backpack: a columns x rows grid where each item covers width x height cells and items never
     /// overlap. Plain C# so the placement rules are testable. Saving stores each item's id and cell.

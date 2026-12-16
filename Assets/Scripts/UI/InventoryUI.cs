@@ -11,7 +11,8 @@ using UnityEngine.UI;
 namespace Fangwood.UI
 {
     /// <summary>
-    /// Inventory screen (I): a member's stats, paperdoll (weapon, armor, shield) and backpack grid.
+    /// Inventory screen (I): a member's stats, paperdoll (ten equipment slots) and backpack grid.
+    /// Opening it lets the party's Appraisal and Repair identify and mend whatever they can.
     ///
     /// Mouse, old-school style: left-click an item to pick it up onto the cursor, left-click a cell to put it down
     /// (dropping onto a single item swaps the two). Click a paperdoll slot to equip the held item or pick up what is
@@ -46,6 +47,7 @@ namespace Fangwood.UI
         protected override void Build()
         {
             var m = Member;
+            if (PartyManager.Instance != null) PartyManager.Instance.IdentifyAndRepairAll();
 
             // Behind everything: right-click anywhere puts the held item back.
             var catcher = UiKit.Image(Content, "Click Catcher", new Color(0, 0, 0, 0));
@@ -65,7 +67,7 @@ namespace Fangwood.UI
             inspectText = UiKit.Label(Content, "", new Vector2(16, -470), new Vector2(580, 180), 15);
             inspectText.verticalOverflow = VerticalWrapMode.Truncate;
             inspectText.alignment = TextAnchor.UpperLeft;
-            ShowInspect(held != null ? held.Definition : null);
+            ShowInspect(held);
 
             BuildGrid(m);
 
@@ -82,28 +84,47 @@ namespace Fangwood.UI
         private void BuildStats(PartyMember m)
         {
             string sp = m.MaxSpellPoints > 0 ? $"SP {m.CurrentSpellPoints}/{m.MaxSpellPoints}\n" : "";
+            var riders = new List<string>();
+            foreach (var r in m.EquipmentBonuses.riders) riders.Add($"+{r.dice}d{r.sides} {r.type.ToString().ToLowerInvariant()}");
             UiKit.Label(Content,
                 $"HP {m.CurrentHitPoints}/{m.MaxHitPoints}\n{sp}" +
                 $"Armor Class {m.ArmorClass}\nAttack {m.AttackRating}\n" +
-                $"Damage {m.MinMeleeDamage}-{m.MaxMeleeDamage} ({m.WeaponName})\n" +
+                $"Damage {m.MinMeleeDamage}-{m.MaxMeleeDamage}{(riders.Count > 0 ? " " + string.Join(" ", riders) : "")}\n" +
                 $"Recovery {m.AttackRecoveryTime:0.00}s",
                 new Vector2(16, -92), new Vector2(330, 130), 15);
+            var resists = new List<string>();
+            foreach (var type in Resistances.All)
+            {
+                int points = m.Resistance(type);
+                if (points != 0) resists.Add($"{type} {points}");
+            }
+            var a = m.EffectiveAttributes;
+            UiKit.Label(Content,
+                $"Mig {a.might}  Int {a.intellect}  Per {a.personality}\nEnd {a.endurance}  Acc {a.accuracy}  Spd {a.speed}  Lck {a.luck}" +
+                (resists.Count > 0 ? "\nResist: " + string.Join(", ", resists) : ""),
+                new Vector2(360, -120), new Vector2(240, 100), 13, UiKit.Muted, TextAnchor.UpperLeft);
             var party = PartyManager.Instance;
             UiKit.Label(Content, $"Party gold: <b>{(party != null ? party.Gold : 0)}</b>",
                 new Vector2(360, -92), new Vector2(230, 24), 16, UiKit.Gold);
         }
 
+        private static readonly Vector2 SlotSize = new Vector2(88, 108);
+
         private void BuildPaperdoll(PartyMember m)
         {
-            float y = -232f;
-            SlotBox(m, EquipSlot.Weapon, new Vector2(16, y), new Vector2(110, 200));
-            SlotBox(m, EquipSlot.Armor, new Vector2(136, y), new Vector2(150, 200));
-            SlotBox(m, EquipSlot.Shield, new Vector2(296, y), new Vector2(110, 200));
+            // Two rows of slots: hands, ranged, body, helm, cloak / boots, amulet, rings, then the Drink box.
+            for (int i = 0; i < PartyMember.Slots.Length; i++)
+            {
+                int row = i < 6 ? 0 : 1, column = i < 6 ? i : i - 6;
+                SlotBox(m, PartyMember.Slots[i], new Vector2(16 + column * 96, -232 - row * 116), SlotSize);
+            }
 
+            var drinkPos = new Vector2(16 + 4 * 96, -348);
+            var drinkSize = new Vector2(184, SlotSize.y);
             var drink = UiKit.Image(Content, "Drink", new Color(0.3f, 0.12f, 0.16f));
             drink.raycastTarget = true;
-            UiKit.TopLeft(drink.rectTransform, new Vector2(420, y), new Vector2(150, 200));
-            UiKit.Label(drink.rectTransform, "Drink\n<size=12>(click with a potion held)</size>", Vector2.zero, new Vector2(150, 200), 15,
+            UiKit.TopLeft(drink.rectTransform, drinkPos, drinkSize);
+            UiKit.Label(drink.rectTransform, "Drink\n<size=12>(click with a potion held)</size>", Vector2.zero, drinkSize, 15,
                 UiKit.Muted, TextAnchor.MiddleCenter);
             drink.gameObject.AddComponent<UiPointer>().Clicked = e =>
             {
@@ -112,22 +133,36 @@ namespace Fangwood.UI
             };
         }
 
+        private static string SlotName(EquipSlot slot)
+        {
+            switch (slot)
+            {
+                case EquipSlot.MainHand: return "Main hand";
+                case EquipSlot.OffHand: return "Off hand";
+                case EquipSlot.Armor: return "Body";
+                case EquipSlot.Ring1: case EquipSlot.Ring2: return "Ring";
+                default: return slot.ToString();
+            }
+        }
+
         private void SlotBox(PartyMember m, EquipSlot slot, Vector2 position, Vector2 size)
         {
-            var item = m.Equipped(slot);
+            var item = m.EquippedItem(slot);
             var box = UiKit.Image(Content, slot + " Slot", new Color(0.16f, 0.15f, 0.13f));
             box.raycastTarget = true;
             UiKit.TopLeft(box.rectTransform, position, size);
-            UiKit.Label(box.rectTransform, slot.ToString(), new Vector2(0, 0), new Vector2(size.x, 20), 12, UiKit.Muted, TextAnchor.MiddleCenter);
+            UiKit.Label(box.rectTransform, SlotName(slot), new Vector2(0, 0), new Vector2(size.x, 20), 12, UiKit.Muted, TextAnchor.MiddleCenter);
             if (item != null)
-                ItemFace(box.rectTransform, item, new Vector2(8, -24), new Vector2(size.x - 16, size.y - 32));
+                ItemFace(box.rectTransform, item, new Vector2(6, -22), new Vector2(size.x - 12, size.y - 28));
+            else if (slot == EquipSlot.OffHand && m.Equipped(EquipSlot.MainHand) != null && m.Equipped(EquipSlot.MainHand).twoHanded)
+                UiKit.Label(box.rectTransform, "(both hands)", Vector2.zero, size, 12, UiKit.Muted, TextAnchor.MiddleCenter);
             else
                 UiKit.Label(box.rectTransform, "(empty)", Vector2.zero, size, 13, UiKit.Muted, TextAnchor.MiddleCenter);
 
             var pointer = box.gameObject.AddComponent<UiPointer>();
             pointer.Clicked = e => OnSlotClicked(slot, e.button);
             pointer.Entered = () => ShowInspect(item);
-            pointer.Exited = () => ShowInspect(held?.Definition);
+            pointer.Exited = () => ShowInspect(held);
         }
 
         private void BuildGrid(PartyMember m)
@@ -149,30 +184,33 @@ namespace Fangwood.UI
             foreach (var item in inventory.Items)
             {
                 var it = item;
-                var face = ItemFace(gridRect, it.Definition, new Vector2(it.X * Cell + 2, -it.Y * Cell - 2),
+                var face = ItemFace(gridRect, it, new Vector2(it.X * Cell + 2, -it.Y * Cell - 2),
                     new Vector2(it.Width * Cell - 4, it.Height * Cell - 4));
                 face.raycastTarget = true;
                 var pointer = face.gameObject.AddComponent<UiPointer>();
                 pointer.Clicked = e => OnItemClicked(it, e);
-                pointer.Entered = () => ShowInspect(it.Definition);
-                pointer.Exited = () => ShowInspect(held?.Definition);
+                pointer.Entered = () => ShowInspect(it);
+                pointer.Exited = () => ShowInspect(held);
             }
         }
 
-        /// <summary>A coloured block with the item's icon (if any) and name.</summary>
-        private static Image ItemFace(RectTransform parent, ItemDefinition item, Vector2 position, Vector2 size)
+        /// <summary>A coloured block with the item's icon (if any) and name. Broken items are red, enchanted ones gold-lettered.</summary>
+        private static Image ItemFace(RectTransform parent, ItemInstance item, Vector2 position, Vector2 size)
         {
-            var face = UiKit.Image(parent, item.DisplayName, ColorFor(item));
+            var definition = item.Definition;
+            var face = UiKit.Image(parent, item.Name, item.Broken ? new Color(0.55f, 0.08f, 0.08f) : ColorFor(definition));
             UiKit.TopLeft(face.rectTransform, position, size);
-            if (item.Icon != null)
+            if (definition.Icon != null)
             {
-                var icon = UiKit.Image(face.rectTransform, "Icon", Color.white);
-                icon.sprite = item.Icon;
+                var icon = UiKit.Image(face.rectTransform, "Icon", item.Broken ? new Color(1f, 0.5f, 0.5f) : Color.white);
+                icon.sprite = definition.Icon;
                 icon.preserveAspect = true;
                 UiKit.Stretch(icon.rectTransform);
             }
-            var label = UiKit.Label(face.rectTransform, item.DisplayName, new Vector2(2, -2), new Vector2(size.x - 4, size.y - 4), 11,
-                Color.white, TextAnchor.UpperCenter);
+            bool magic = item.Identified && item.Enchantments.Count > 0;
+            string text = item.Name + (item.Broken ? "\n(broken)" : "");
+            var label = UiKit.Label(face.rectTransform, text, new Vector2(2, -2), new Vector2(size.x - 4, size.y - 4), 11,
+                magic ? UiKit.Gold : item.Identified ? Color.white : new Color(0.75f, 0.75f, 0.85f), TextAnchor.UpperCenter);
             label.verticalOverflow = VerticalWrapMode.Truncate;
             return face;
         }
@@ -184,6 +222,8 @@ namespace Fangwood.UI
                 case ItemType.Weapon: return new Color(0.42f, 0.24f, 0.12f);
                 case ItemType.Armor: return new Color(0.22f, 0.30f, 0.38f);
                 case ItemType.Shield: return new Color(0.26f, 0.36f, 0.22f);
+                case ItemType.Helm: case ItemType.Cloak: case ItemType.Boots: return new Color(0.27f, 0.27f, 0.36f);
+                case ItemType.Ring: case ItemType.Amulet: return new Color(0.40f, 0.33f, 0.12f);
                 case ItemType.Potion: return new Color(0.50f, 0.16f, 0.22f);
                 default: return new Color(0.32f, 0.30f, 0.27f);
             }
@@ -193,7 +233,7 @@ namespace Fangwood.UI
         {
             heldVisual = null;
             if (held == null) return;
-            var face = ItemFace(Content, held.Definition, Vector2.zero, new Vector2(held.Width * Cell - 4, held.Height * Cell - 4));
+            var face = ItemFace(Content, held, Vector2.zero, new Vector2(held.Width * Cell - 4, held.Height * Cell - 4));
             var c = face.color;
             face.color = new Color(c.r, c.g, c.b, 0.85f);
             heldVisual = face.rectTransform;
@@ -222,21 +262,32 @@ namespace Fangwood.UI
 
         // ---------------------------------------------------------------- inspect
 
-        private void ShowInspect(ItemDefinition item)
+        private void ShowInspect(ItemInstance item)
         {
             if (inspectText == null) return;
             inspectText.text = item == null ? "<color=#99948c>Hover over an item to inspect it.</color>" : Describe(item, Member);
         }
 
-        private static string Describe(ItemDefinition item, PartyMember m)
+        private static string Describe(ItemInstance instance, PartyMember m)
         {
-            var lines = new List<string> { $"<b><color=#ffe080>{item.DisplayName}</color></b>   <size=13>{item.type}</size>" };
+            var item = instance.Definition;
+            string kind = item.type == ItemType.Weapon && item.twoHanded ? "Two-handed weapon" : item.type.ToString();
+            string tier = item.baseTier > 0 ? $", tier {item.baseTier}" : "";
+            var lines = new List<string> { $"<b><color=#ffe080>{instance.Name}</color></b>   <size=13>{kind}{tier}</size>" };
+            if (instance.Broken) lines.Add("<color=#f07055>Broken: it does nothing until repaired.</color>");
             if (item.IsWeapon)
             {
                 string bonus = item.damageBonus > 0 ? $"+{item.damageBonus}" : item.damageBonus < 0 ? item.damageBonus.ToString() : "";
-                lines.Add($"Damage {item.damageDiceCount}d{item.damageDiceSides}{bonus}, recovery x{item.recoveryMultiplier:0.0#}");
+                lines.Add($"Damage {item.damageDiceCount}d{item.damageDiceSides}{bonus}, recovery x{item.recoveryMultiplier:0.0#}" +
+                    (item.offHandAllowed ? ", can be wielded in the off hand" : ""));
             }
-            if ((item.IsArmor || item.IsShield) && item.armorClass > 0) lines.Add($"Armor Class +{item.armorClass}");
+            if (item.armorClass > 0) lines.Add($"Armor Class +{item.armorClass}");
+            if (item.spellPointBonus > 0) lines.Add($"Spell points +{item.spellPointBonus}");
+            foreach (var line in ItemRules.EnchantmentLines(instance)) lines.Add($"<color=#ffe080>{line}</color>");
+            if (!instance.Identified)
+                lines.Add($"<color=#b0b0d0>Unidentified: works with its base stats only. Needs Appraisal power {ItemRules.IdentifyDifficulty(instance)}.</color>");
+            if (instance.Broken)
+                lines.Add($"<color=#b0b0d0>Needs Repair power {ItemRules.RepairDifficulty(instance)}.</color>");
             if (item.restoreHitPoints > 0) lines.Add($"Restores {item.restoreHitPoints} hit points");
             if (item.restoreSpellPoints > 0) lines.Add($"Restores {item.restoreSpellPoints} spell points");
             if (item.skill != null)
@@ -244,7 +295,7 @@ namespace Fangwood.UI
                 int rank = m != null ? m.SkillRank(item.skill) : 0;
                 lines.Add($"Skill: {item.skill.DisplayName}" + (m == null ? "" : rank > 0 ? $" ({m.Name}: rank {rank})" : $" (<color=#f07055>{m.Name} lacks it</color>)"));
             }
-            lines.Add($"<size=13>Size {item.width}x{item.height}, worth {item.value} gold</size>");
+            lines.Add($"<size=13>Size {item.width}x{item.height}, worth {ItemRules.KnownValue(instance)} gold</size>");
             if (!string.IsNullOrEmpty(item.Description)) lines.Add($"<i>{item.Description}</i>");
             return string.Join("\n", lines);
         }
@@ -297,26 +348,30 @@ namespace Fangwood.UI
             {
                 var item = m.Unequip(slot);
                 if (item == null) return;
-                Hold(new ItemInstance(item), m, true, slot, -1, -1);
+                Hold(item, m, true, slot, -1, -1);
                 Changed(null);
                 return;
             }
 
             var definition = held.Definition;
-            if (definition.Slot != slot)
+            if (!definition.Fits(slot))
             {
-                Changed(definition.IsEquippable ? $"That goes in the {definition.Slot} slot." : "That can't be equipped.");
+                Changed(definition.IsEquippable ? $"That goes in the {SlotName(definition.Slot)} slot." : "That can't be equipped.");
                 return;
             }
-            var check = m.CheckEquip(definition);
+            var check = m.CheckEquip(held, slot);
             if (check != EquipCheck.Ok)
             {
                 Changed(EquipMessage(check, m, definition));
                 return;
             }
-            var old = m.Equip(definition);
+            var displaced = m.Equip(held, slot);
             held = null;
-            if (old != null) Hold(new ItemInstance(old), m, true, slot, -1, -1);
+            for (int i = 0; i < displaced.Count; i++)
+            {
+                if (i == 0) Hold(displaced[i], m, true, slot, -1, -1);
+                else PutAway(displaced[i], m);
+            }
             Changed(null);
         }
 
@@ -424,16 +479,22 @@ namespace Fangwood.UI
             var owner = heldOwner ?? Member;
             held = null;
 
-            if (heldFromSlot && owner.Equipped(heldSlot) == null && owner.CheckEquip(item.Definition) == EquipCheck.Ok)
-                owner.Equip(item.Definition);
+            if (heldFromSlot && owner.EquippedItem(heldSlot) == null && owner.CheckEquip(item, heldSlot) == EquipCheck.Ok)
+                owner.Equip(item, heldSlot);
             else if (!heldFromSlot && owner.Inventory.TryPlace(item, heldX, heldY)) { }
-            else if (owner.Inventory.TryAdd(item)) { }
-            else if (Member != null && Member.Inventory.TryAdd(item)) { }
-            else if (PartyManager.Instance != null && PartyManager.Instance.GiveItem(item.Definition) != null) { }
-            else if (LootManager.Instance != null) LootManager.Instance.DropInFrontOfParty(item.Definition);
-            else Debug.LogWarning($"InventoryUI: nowhere to put {item.Definition.DisplayName}; it is lost.");
+            else PutAway(item, owner);
 
             Changed(null);
+        }
+
+        /// <summary>Puts an item in the owner's pack, the shown member's, anyone's, or on the ground as a last resort.</summary>
+        private void PutAway(ItemInstance item, PartyMember owner)
+        {
+            if (owner != null && owner.Inventory.TryAdd(item)) { }
+            else if (Member != null && Member.Inventory.TryAdd(item)) { }
+            else if (PartyManager.Instance != null && PartyManager.Instance.GiveItem(item) != null) { }
+            else if (LootManager.Instance != null) LootManager.Instance.DropInFrontOfParty(item);
+            else Debug.LogWarning($"InventoryUI: nowhere to put {item.Name}; it is lost.");
         }
 
         protected override void OnClosing()
@@ -468,6 +529,7 @@ namespace Fangwood.UI
                 case EquipCheck.Dead: return $"{m.Name} is dead.";
                 case EquipCheck.MissingSkill: return $"{m.Name} needs the {item.skill.DisplayName} skill to use that.";
                 case EquipCheck.NoRoomForOldItem: return "No room in the pack for what is equipped now.";
+                case EquipCheck.HandsFull: return $"{m.Name} needs both hands for the {m.Equipped(EquipSlot.MainHand).DisplayName}.";
                 default: return "That can't be equipped.";
             }
         }

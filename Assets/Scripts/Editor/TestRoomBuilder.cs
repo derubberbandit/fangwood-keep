@@ -96,6 +96,13 @@ namespace Fangwood.Editor
             SetValue(plate, 300); SetValue(chain, 150); SetValue(leather, 40); SetValue(robes, 10);
             SetValue(kite, 80); SetValue(round, 35); SetValue(blade, 180); SetValue(jerkin, 90); SetValue(buckler, 60);
             var spells = StarterSkills.CreateSpells(skills);
+            SetDamageType(spells["Ember Dart"], DamageType.Fire);
+            SetDamageType(spells["Cinder Burst"], DamageType.Fire);
+
+            var existingItems = new Dictionary<string, ItemDefinition>();
+            foreach (var item in new[] { longsword, mace, dagger, staff, plate, chain, leather, robes, kite, round, tonic, draught, blade, jerkin, buckler })
+                existingItems[item.name] = item;
+            StarterEquipment.Create(skills, existingItems);
 
             var c = new StarterContent
             {
@@ -120,6 +127,8 @@ namespace Fangwood.Editor
             FillStartingItems(c.mage, tonic, draught);
             FillLoot(c.skeleton, 4, 14, (tonic, 40f), (dust, 30f), (blade, 10f));
             FillLoot(c.rat, 0, 3, (tonic, 15f));
+            UpgradeMonster(c.skeleton, MonsterFamily.Undead, 2, 25f, r => { r.cold = 20; r.poison = 50; });
+            UpgradeMonster(c.rat, MonsterFamily.Beast, 1, 5f, null);
 
             StarterSkills.FillClass(c.fighter, skills, null,
                 ("Sword", SkillMastery.Grandmaster, 1), ("Plate", SkillMastery.Grandmaster, 1), ("Shield", SkillMastery.Master, 1),
@@ -137,6 +146,9 @@ namespace Fangwood.Editor
                 ("Staff", SkillMastery.Expert, 1), ("Fire Magic", SkillMastery.Grandmaster, 1), ("Earth Magic", SkillMastery.Master, 1),
                 ("Meditation", SkillMastery.Master, 1), ("Air Magic", SkillMastery.Grandmaster, 0), ("Water Magic", SkillMastery.Master, 0),
                 ("Alchemy", SkillMastery.Master, 0), ("Scholarship", SkillMastery.Expert, 0));
+            // Someone has to identify and mend loot: Rogue Appraisal, Fighter Repair (rank 1, added once).
+            EnsureStartingSkill(c.rogue, skills["Appraisal"], SkillMastery.Expert);
+            EnsureStartingSkill(c.fighter, skills["Repair"], SkillMastery.Expert);
 
             var database = LoadOrCreate<GameDatabase>($"{DataRoot}/GameDatabase.asset", "GameDatabase", null);
             database.classes = FindAll<CharacterClassDefinition>();
@@ -144,6 +156,7 @@ namespace Fangwood.Editor
             database.spells = FindAll<SpellDefinition>();
             database.monsters = FindAll<MonsterDefinition>();
             database.skills = FindAll<SkillDefinition>();
+            database.enchantments = FindAll<EnchantmentDefinition>();
             EditorUtility.SetDirty(database);
             AssetDatabase.SaveAssets();
             c.database = database;
@@ -218,6 +231,39 @@ namespace Fangwood.Editor
                 foreach (var d in drops) m.loot.Add(new LootDrop { item = d.item, chancePercent = d.chance });
             }
             EditorUtility.SetDirty(m);
+        }
+
+        private static void SetDamageType(SpellDefinition spell, DamageType type)
+        {
+            if (spell == null || spell.damageType != DamageType.Physical) return;
+            spell.damageType = type;
+            EditorUtility.SetDirty(spell);
+        }
+
+        /// <summary>Fills a monster's treasure fields once (while its family is still None): family, level, a random drop.</summary>
+        private static void UpgradeMonster(MonsterDefinition m, MonsterFamily family, int treasureLevel, float randomChance,
+            System.Action<Resistances> resist)
+        {
+            if (m.family != MonsterFamily.None) return;
+            m.family = family;
+            m.treasureLevel = treasureLevel;
+            if (m.resistances == null) m.resistances = new Resistances();
+            resist?.Invoke(m.resistances);
+            if (m.loot == null) m.loot = new List<LootDrop>();
+            m.loot.Add(new LootDrop { chancePercent = randomChance, randomTreasureLevel = -1 });
+            EditorUtility.SetDirty(m);
+        }
+
+        /// <summary>Gives a class a skill at rank 1 if it doesn't start with it (adding access if needed).</summary>
+        private static void EnsureStartingSkill(CharacterClassDefinition c, SkillDefinition skill, SkillMastery max)
+        {
+            if (c == null || skill == null) return;
+            if (c.skills == null) c.skills = new List<ClassSkillAccess>();
+            var access = c.skills.Find(a => a != null && a.skill == skill);
+            if (access == null) c.skills.Add(new ClassSkillAccess { skill = skill, maxMastery = max, startingRank = 1 });
+            else if (access.startingRank <= 0) access.startingRank = 1;
+            else return;
+            EditorUtility.SetDirty(c);
         }
 
         private static ItemDefinition Wearable(string name, ItemType type, int ac, int w, int h) =>
@@ -393,6 +439,12 @@ namespace Fangwood.Editor
             Pickup(pickups.transform, "testroom.pickup.jerkin", new Vector3(-5.5f, 0, -1.5f), 0, content.jerkin);
             Pickup(pickups.transform, "testroom.pickup.buckler", new Vector3(6f, 0, 3f), 25, content.buckler, content.draught);
             Pickup(pickups.transform, "testroom.pickup.coins", new Vector3(-8f, 0, 10f), 40);
+            var chest = Pickup(pickups.transform, "testroom.pickup.chest", new Vector3(8f, 0, 10f), 0);
+            chest.treasureLevel = 3;
+            chest.randomSlots = 4;
+            var hoard = Pickup(pickups.transform, "testroom.pickup.hoard", new Vector3(-8f, 0, -8f), 0);
+            hoard.treasureLevel = 5;
+            hoard.randomSlots = 3;
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -421,7 +473,7 @@ namespace Fangwood.Editor
             sprite.transform.SetParent(billboard.transform, false);
         }
 
-        private static void Pickup(Transform parent, string saveId, Vector3 position, int gold, params ItemDefinition[] items)
+        private static WorldPickup Pickup(Transform parent, string saveId, Vector3 position, int gold, params ItemDefinition[] items)
         {
             var go = new GameObject("Pickup " + saveId.Substring(saveId.LastIndexOf('.') + 1));
             go.transform.SetParent(parent, false);
@@ -430,6 +482,7 @@ namespace Fangwood.Editor
             var pickup = go.AddComponent<WorldPickup>();
             pickup.gold = gold;
             pickup.items = new List<ItemDefinition>(items);
+            return pickup;
         }
 
         private static void Block(Transform parent, string name, Vector3 position, Vector3 size, Material material)

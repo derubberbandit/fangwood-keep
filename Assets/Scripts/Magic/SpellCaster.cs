@@ -224,8 +224,9 @@ namespace Fangwood.Magic
                 {
                     if (target != null && !target.IsDead)
                     {
-                        CombatEvents.RaiseLog($"{casterName}'s {spell.DisplayName} hits {target.DisplayName} for {amount}.");
-                        target.TakeDamage(amount);
+                        int dealt = target.Resisted(amount, spell.damageType);
+                        CombatEvents.RaiseLog($"{casterName}'s {spell.DisplayName} hits {target.DisplayName} for {dealt}.");
+                        target.TakeDamage(dealt);
                     }
                     else CombatEvents.RaiseLog($"{casterName}'s {spell.DisplayName} finds nothing left to hit.");
                 }
@@ -251,7 +252,7 @@ namespace Fangwood.Magic
                 return;
             }
             CombatEvents.RaiseLog($"{casterName}'s {spell.DisplayName} engulfs {victims.Count} {(victims.Count == 1 ? "foe" : "foes")} for {amount}.");
-            foreach (var monster in victims) monster.TakeDamage(amount);
+            foreach (var monster in victims) monster.TakeTypedDamage(amount, spell.damageType);
         }
 
         private void CastAtEnemy(PartyMember caster, SpellDefinition spell, int rank)
@@ -273,8 +274,9 @@ namespace Fangwood.Magic
                     break;
                 case SpellEffect.Damage:
                     int amount = SpellRules.RollAmount(GameRandom.Source, spell, rank);
-                    CombatEvents.RaiseLog($"{caster.Name}'s {spell.DisplayName} strikes {target.DisplayName} for {amount}.");
-                    target.TakeDamage(amount);
+                    int dealt = target.Resisted(amount, spell.damageType);
+                    CombatEvents.RaiseLog($"{caster.Name}'s {spell.DisplayName} strikes {target.DisplayName} for {dealt}.");
+                    target.TakeDamage(dealt);
                     break;
                 default:
                     CombatEvents.RaiseLog($"{spell.DisplayName} has no effect on {target.DisplayName}.");

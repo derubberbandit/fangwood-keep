@@ -16,11 +16,13 @@ namespace Fangwood.Save
     /// 3 - adds character skills, skill points, known spells, quick spell, party effects, monster weaken.
     /// 4 - adds character backpacks (item id + grid cell; replaces the never-used inventoryItemIds) and
     ///     world pickups (loot piles and placed items with what is left in them).
+    /// 5 - items become records (ItemSave: id, identified, broken, treasure level, rolled enchantments).
+    ///     Equipment is a slot list (replaces weaponId/armorId/shieldId); pickups store items (replaces itemIds).
     /// </summary>
     [Serializable]
     public class SaveData
     {
-        public const int CurrentVersion = 4;
+        public const int CurrentVersion = 5;
 
         public int version = CurrentVersion;
         /// <summary>UTC time the save was written, ISO 8601 ("o" format).</summary>
@@ -51,12 +53,37 @@ namespace Fangwood.Save
         public List<PickupSave> pickups = new List<PickupSave>();
     }
 
+    /// <summary>One item as rolled: its definition id, condition and rolled enchantments.</summary>
     [Serializable]
-    public class InventoryItemSave
+    public class ItemSave
     {
         public string id;
+        /// <summary>Missing in version 4 saves, so it defaults to true there.</summary>
+        public bool identified = true;
+        public bool broken;
+        public int treasureLevel;
+        public List<EnchantmentSave> enchantments = new List<EnchantmentSave>();
+    }
+
+    [Serializable]
+    public class EnchantmentSave
+    {
+        public string id;
+        public int magnitude;
+    }
+
+    [Serializable]
+    public class InventoryItemSave : ItemSave
+    {
         /// <summary>Top-left grid cell. -1 means "anywhere it fits".</summary>
         public int x = -1, y = -1;
+    }
+
+    [Serializable]
+    public class EquippedItemSave : ItemSave
+    {
+        /// <summary>The EquipSlot name ("MainHand", "Ring2", ...).</summary>
+        public string slot;
     }
 
     [Serializable]
@@ -66,6 +93,9 @@ namespace Fangwood.Save
         public string id;
         public float x, y, z;
         public int gold;
+        /// <summary>What is left in it (version 5+).</summary>
+        public List<ItemSave> items = new List<ItemSave>();
+        /// <summary>Version 4 item ids. Read only by migration.</summary>
         public List<string> itemIds = new List<string>();
     }
 
@@ -80,6 +110,9 @@ namespace Fangwood.Save
         public int spellPoints;
         /// <summary>Null/empty in version 1 saves: the class starting attributes are used.</summary>
         public CharacterAttributes attributes;
+        /// <summary>Equipped items by slot (version 5+).</summary>
+        public List<EquippedItemSave> equipment = new List<EquippedItemSave>();
+        /// <summary>Version 1-4 equipment. Read only by migration.</summary>
         public string weaponId;
         public string armorId;
         public string shieldId;

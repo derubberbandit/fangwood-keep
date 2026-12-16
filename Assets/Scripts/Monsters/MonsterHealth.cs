@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Fangwood.Combat;
 using Fangwood.Core;
 using Fangwood.Data;
 using UnityEngine;
@@ -98,6 +99,20 @@ namespace Fangwood.Monsters
         }
 
         public float WeakenMultiplierForSave => weakenMultiplier;
+
+        /// <summary>Damage of a type after this monster's resistance.</summary>
+        public int Resisted(int amount, DamageType type) =>
+            definition != null && definition.resistances != null
+                ? CombatFormulas.ResistedDamage(amount, definition.resistances.Get(type))
+                : amount;
+
+        /// <summary>Applies damage of a type after this monster's resistance. Returns the damage dealt.</summary>
+        public int TakeTypedDamage(int amount, DamageType type)
+        {
+            int dealt = Resisted(amount, type);
+            TakeDamage(dealt);
+            return dealt;
+        }
 
         public void TakeDamage(int amount)
         {

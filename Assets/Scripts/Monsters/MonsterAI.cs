@@ -125,8 +125,24 @@ namespace Fangwood.Monsters
                     : 2;
                 if (health.IsWeakened)
                     damage = Mathf.Max(1, Mathf.RoundToInt(damage * health.DamageMultiplier));
-                CombatEvents.RaiseLog($"{CombatName} hits {target.Name} for {damage}.");
+                var type = d != null ? d.attackDamageType : DamageType.Physical;
+                damage = Mathf.Max(1, CombatFormulas.ResistedDamage(damage, target.Resistance(type)));
+                string kind = type == DamageType.Physical ? "" : $" {type.ToString().ToLowerInvariant()}";
+                CombatEvents.RaiseLog($"{CombatName} hits {target.Name} for {damage}{kind}.");
                 party.DamageMember(targetIndex, damage);
+
+                // Monsters that rust, dissolve or crush can break gear.
+                if (d != null && d.breakChancePercent > 0f && !target.IsDead && GameRandom.Source.Value() * 100f < d.breakChancePercent)
+                    party.BreakEquipment(targetIndex);
+
+                // Thorny armor bites back.
+                var thorns = target.EquipmentBonuses;
+                if (thorns.thornsDice > 0 && !health.IsDead)
+                {
+                    int back = CombatFormulas.RollDamage(GameRandom.Source, thorns.thornsDice, thorns.thornsSides, 0);
+                    CombatEvents.RaiseLog($"{CombatName} is torn by {target.Name}'s armor for {back}.");
+                    health.TakeDamage(back);
+                }
             }
             else
             {

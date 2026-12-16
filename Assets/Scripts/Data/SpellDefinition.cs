@@ -57,6 +57,8 @@ namespace Fangwood.Data
         [FormerlySerializedAs("damageDiceSides")]
         [Min(1)] public int diceSides = 4;
         public int flatAmount;
+        [Tooltip("Damage spells: the kind of damage, which monster resistances reduce.")]
+        public DamageType damageType = DamageType.Physical;
 
         [Header("Timed effects")]
         [Min(0f)] public float durationBase;

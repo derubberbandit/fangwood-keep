@@ -15,6 +15,10 @@ namespace Fangwood.Data
         public List<SpellDefinition> spells = new List<SpellDefinition>();
         public List<MonsterDefinition> monsters = new List<MonsterDefinition>();
         public List<SkillDefinition> skills = new List<SkillDefinition>();
+        public List<EnchantmentDefinition> enchantments = new List<EnchantmentDefinition>();
+
+        [Tooltip("Random loot tuning per treasure level.")]
+        public TreasureSettings treasure = new TreasureSettings();
 
         private Dictionary<string, GameDataAsset> byId;
 
@@ -28,7 +32,7 @@ namespace Fangwood.Data
         public void BuildIndex()
         {
             byId = new Dictionary<string, GameDataAsset>();
-            Add(classes); Add(items); Add(spells); Add(monsters); Add(skills);
+            Add(classes); Add(items); Add(spells); Add(monsters); Add(skills); Add(enchantments);
         }
 
         private void Add<T>(List<T> list) where T : GameDataAsset

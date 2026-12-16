@@ -158,7 +158,7 @@ namespace Fangwood.Tests
             Assert.AreEqual(EquipCheck.Ok, m.CheckEquip(axe));
             Assert.AreEqual(EquipCheck.MissingSkill, m.CheckEquip(plate));
             Assert.AreEqual(EquipCheck.NotEquippable, m.CheckEquip(potion));
-            Assert.AreEqual(EquipCheck.NotEquippable, m.CheckEquip(ring), "rings have no slot yet");
+            Assert.AreEqual(EquipCheck.Ok, m.CheckEquip(ring), "rings need no skill");
 
             m.Skills.Learn(plateSkill, 1);
             Assert.AreEqual(EquipCheck.Ok, m.CheckEquip(plate));
@@ -208,7 +208,7 @@ namespace Fangwood.Tests
         public void Unequip_ToBackpack_AndDeadMembersCanBeStripped()
         {
             var m = new PartyMember("Aldric", fighter);
-            Assert.IsTrue(m.TryUnequipToInventory(EquipSlot.Weapon));
+            Assert.IsTrue(m.TryUnequipToInventory(EquipSlot.MainHand));
             Assert.IsNull(m.Weapon);
             Assert.IsTrue(HasItem(m.Inventory, sword));
             Assert.AreEqual("Fists", m.WeaponName);
@@ -216,7 +216,7 @@ namespace Fangwood.Tests
             m.Equip(sword);
             m.TakeDamage(999);
             Assert.AreEqual(EquipCheck.Dead, m.CheckEquip(axe));
-            Assert.AreSame(sword, m.Unequip(EquipSlot.Weapon));
+            Assert.AreSame(sword, m.Unequip(EquipSlot.MainHand).Definition);
         }
 
         [Test]
@@ -278,7 +278,9 @@ namespace Fangwood.Tests
             monster.loot = new List<LootDrop> { new LootDrop { item = potion, chancePercent = 15f } };
             var roll = LootRules.Roll(new FixedRandom(0.1f), monster);
             Assert.AreEqual(1, roll.gold);
-            CollectionAssert.AreEqual(new[] { potion }, roll.items);
+            Assert.AreEqual(1, roll.items.Count);
+            Assert.AreSame(potion, roll.items[0].Definition);
+            Assert.IsTrue(roll.items[0].Identified);
             Assert.IsTrue(LootRules.Roll(new FixedRandom(0.5f), Make<MonsterDefinition>()).IsEmpty);
         }
 
@@ -291,7 +293,7 @@ namespace Fangwood.Tests
             m.Inventory.Clear();
             Assert.IsTrue(m.Inventory.TryPlace(new ItemInstance(plate), 5, 2));
             Assert.IsTrue(m.Inventory.TryPlace(new ItemInstance(potion), 13, 8));
-            m.TryUnequipToInventory(EquipSlot.Weapon);
+            m.TryUnequipToInventory(EquipSlot.MainHand);
 
             var json = SaveSystem.ToJson(WithParty(m));
             var restored = PartyMember.FromSave(SaveSystem.FromJson(json).party[0], database);
@@ -311,7 +313,7 @@ namespace Fangwood.Tests
                               "\"weaponId\":\"item.sword\",\"inventoryItemIds\":[\"item.tonic\",\"item.plate\"],\"knownSpellIds\":[],\"skills\":[]}]}";
             var data = SaveSystem.FromJson(v3);
             Assert.IsNotNull(data);
-            Assert.AreEqual(4, data.version);
+            Assert.AreEqual(SaveData.CurrentVersion, data.version);
             Assert.IsNotNull(data.pickups);
             Assert.AreEqual(0, data.pickups.Count);
             Assert.AreEqual(2, data.party[0].inventory.Count);
@@ -329,16 +331,18 @@ namespace Fangwood.Tests
             var data = new SaveData();
             data.pickups.Add(new PickupSave { id = "testroom.pickup.tonic" });
             var pile = new PickupSave { x = 1f, y = 0f, z = -3.5f, gold = 12 };
-            pile.itemIds.Add("item.tonic");
+            pile.items.Add(new ItemSave { id = "item.tonic" });
             data.pickups.Add(pile);
 
             var loaded = SaveSystem.FromJson(SaveSystem.ToJson(data));
             Assert.AreEqual(2, loaded.pickups.Count);
             Assert.AreEqual("testroom.pickup.tonic", loaded.pickups[0].id);
-            Assert.AreEqual(0, loaded.pickups[0].itemIds.Count);
+            Assert.AreEqual(0, loaded.pickups[0].items.Count);
             Assert.AreEqual(12, loaded.pickups[1].gold);
             Assert.AreEqual(-3.5f, loaded.pickups[1].z);
-            CollectionAssert.AreEqual(new[] { "item.tonic" }, loaded.pickups[1].itemIds);
+            Assert.AreEqual(1, loaded.pickups[1].items.Count);
+            Assert.AreEqual("item.tonic", loaded.pickups[1].items[0].id);
+            Assert.IsTrue(loaded.pickups[1].items[0].identified);
         }
 
         private static SaveData WithParty(PartyMember m)

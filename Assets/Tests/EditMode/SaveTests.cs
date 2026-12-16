@@ -104,7 +104,9 @@ namespace Fangwood.Tests
             Assert.AreEqual(2, c.level);
             Assert.AreEqual(1500, c.experience);
             Assert.AreEqual(19, c.attributes.might);
-            Assert.AreEqual("item.longsword", c.weaponId);
+            Assert.AreEqual(1, c.equipment.Count);
+            Assert.AreEqual("item.longsword", c.equipment[0].id);
+            Assert.AreEqual("MainHand", c.equipment[0].slot);
 
             Assert.AreEqual(2, loaded.monsters.Count);
             Assert.AreEqual("testroom.skeleton.1", loaded.monsters[0].id);
@@ -127,7 +129,7 @@ namespace Fangwood.Tests
 
             var data = new SaveData();
             data.party.Add(original.ToSave());
-            data.party[0].armorId = plate.Id; // equip something that isn't starting gear
+            data.party[0].equipment.Add(new EquippedItemSave { id = plate.Id, slot = "Armor" }); // equip something that isn't starting gear
             SaveSystem.Write("1", data);
 
             Assert.IsTrue(SaveSystem.TryRead("1", out var loaded));
@@ -204,6 +206,7 @@ namespace Fangwood.Tests
 
             var member = PartyMember.FromSave(data.party[0], database);
             Assert.AreEqual(14, member.Attributes.might); // from the class, not JsonUtility's defaults
+            Assert.AreEqual("item.longsword", member.Weapon != null ? member.Weapon.Id : null, "old weaponId moved to the main hand");
             Assert.AreEqual(20, member.CurrentHitPoints);
         }
 

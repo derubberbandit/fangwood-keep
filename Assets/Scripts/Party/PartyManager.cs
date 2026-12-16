@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Fangwood.Combat;
 using Fangwood.Core;
 using Fangwood.Data;
+using Fangwood.Items;
 using Fangwood.Monsters;
 using UnityEngine;
 
@@ -44,6 +45,14 @@ namespace Fangwood.Party
 
         [Tooltip("Who is in the party at the start. Each entry needs a class asset.")]
         public PartyMemberSetup[] startingParty = new PartyMemberSetup[4];
+
+        [Header("Breaking equipment")]
+        [Tooltip("Chance (%) that one equipped item breaks when a member dies.")]
+        [Range(0f, 100f)] public float breakOnDeathPercent = 50f;
+        [Tooltip("A single hit at least this fraction of max HP counts as heavy.")]
+        [Range(0.05f, 1f)] public float heavyHitFraction = 0.35f;
+        [Tooltip("Chance (%) that one equipped item breaks on a heavy hit.")]
+        [Range(0f, 100f)] public float breakOnHeavyHitPercent = 10f;
 
         [SerializeField, Min(0)] private int gold;
 
@@ -206,9 +215,14 @@ namespace Fangwood.Party
             var member = members[index];
             if (member.IsDead) return;
 
+            bool heavy = damage >= Mathf.CeilToInt(member.MaxHitPoints * heavyHitFraction);
             member.TakeDamage(damage);
             Debug.Log($"{member.Name} takes {damage} damage. HP {member.CurrentHitPoints}/{member.MaxHitPoints}");
             MemberDamaged?.Invoke(index, damage);
+
+            // Gear can break on death and on very heavy blows.
+            float breakChance = member.IsDead ? breakOnDeathPercent : heavy ? breakOnHeavyHitPercent : 0f;
+            if (breakChance > 0f && GameRandom.Source.Value() * 100f < breakChance) BreakEquipment(index);
 
             if (member.IsDead && index == ActiveMemberIndex)
                 SelectNextLivingMember();
@@ -293,6 +307,7 @@ namespace Fangwood.Party
 
         private void TickEffects(float seconds)
         {
+            foreach (var member in members) member.TickRegeneration(seconds);
             if (effects.Count == 0) return;
             bool expired = false;
             for (int i = effects.Count - 1; i >= 0; i--)
@@ -317,15 +332,83 @@ namespace Fangwood.Party
         /// Puts an item in a backpack: the active member's first, then the others in party order.
         /// Returns who took it, or null if nobody has room.
         /// </summary>
-        public PartyMember GiveItem(ItemDefinition item)
+        public PartyMember GiveItem(ItemInstance item)
         {
             if (item == null || members.Count == 0) return null;
             for (int offset = 0; offset < members.Count; offset++)
             {
                 var member = members[(Mathf.Max(0, ActiveMemberIndex) + offset) % members.Count];
-                if (member.Inventory.TryAdd(item) != null) return member;
+                if (member.Inventory.TryAdd(item))
+                {
+                    TryIdentify(item, true);
+                    return member;
+                }
             }
             return null;
+        }
+
+        /// <summary>Gives a fresh, plain copy of an item.</summary>
+        public PartyMember GiveItem(ItemDefinition item) => item != null ? GiveItem(new ItemInstance(item)) : null;
+
+        // ---------- identify, break, repair ----------
+
+        /// <summary>The best Appraisal (identify) or Repair power among living members, and who has it.</summary>
+        public int BestSkillPower(string skillId, out PartyMember who)
+        {
+            who = null;
+            int best = 0;
+            foreach (var member in members)
+            {
+                if (member.IsDead) continue;
+                int power = member.SkillPowerById(skillId);
+                if (power > best) { best = power; who = member; }
+            }
+            return best;
+        }
+
+        /// <summary>Identifies the item if the party's best Appraisal is enough. Deterministic: try again after training.</summary>
+        public bool TryIdentify(ItemInstance item, bool log)
+        {
+            if (item == null || item.Identified) return false;
+            int power = BestSkillPower(ItemRules.AppraisalSkillId, out var who);
+            if (!ItemRules.CanIdentify(item, power)) return false;
+            item.Identified = true;
+            foreach (var member in members) if (member.IsEquipped(item)) member.EquipmentChanged();
+            if (log) CombatEvents.RaiseLog($"{who.Name} identifies the {item.Name}.");
+            return true;
+        }
+
+        /// <summary>Repairs the item if the party's best Repair is enough.</summary>
+        public bool TryRepair(ItemInstance item, bool log)
+        {
+            if (item == null || !item.Broken) return false;
+            int power = BestSkillPower(ItemRules.RepairSkillId, out var who);
+            if (!ItemRules.CanRepair(item, power)) return false;
+            item.Broken = false;
+            foreach (var member in members) if (member.IsEquipped(item)) member.EquipmentChanged();
+            if (log) CombatEvents.RaiseLog($"{who.Name} repairs the {item.Name}.");
+            return true;
+        }
+
+        /// <summary>Identifies and repairs everything the party's skills allow (opening the inventory does this).</summary>
+        public void IdentifyAndRepairAll()
+        {
+            foreach (var member in members)
+                foreach (var item in new List<ItemInstance>(member.AllItems()))
+                {
+                    TryIdentify(item, true);
+                    TryRepair(item, true);
+                }
+        }
+
+        /// <summary>Breaks a random equipped item of one member and logs it. Used by monster attacks and heavy hits.</summary>
+        public ItemInstance BreakEquipment(int index)
+        {
+            if (index < 0 || index >= members.Count) return null;
+            var member = members[index];
+            var broken = member.BreakRandomEquipped(GameRandom.Source);
+            if (broken != null) CombatEvents.RaiseLog($"{member.Name}'s {broken.Name} breaks!");
+            return broken;
         }
 
         public void AddGold(int amount)
