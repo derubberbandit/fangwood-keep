@@ -106,7 +106,8 @@ Important behavior:
 - When the current active character attacks and enters recovery, the system should automatically move to another ready party member when possible.
 - Real-time recovery counts down using elapsed time.
 - Number keys 1–4 allow manual selection outside turn-based mode.
-- Monsters pursue the party when within aggro range.
+- Monsters detect the party within horizontal aggro range with a clear line of sight. Solid cover blocks sight. Triggers and other monsters do not.
+- A valid attack (including a missed shot), hostile spell or damage can draw an individual monster from farther away. Projectiles alert on arrival. This pursuit survives saving and switching modes, ends behind cover and returns to normal detection once in range.
 - Monsters attack when in range and when their own recovery/cooldown permits.
 
 The important feel is that the party behaves like four independently recovering combatants sharing one viewpoint.
@@ -137,7 +138,7 @@ Turn-based combat is **not round based**.
 
 When turn-based mode begins:
 
-1. Each living actor receives an initial delay based on Reaction Time.
+1. Living party members and monsters aware of the party receive an initial delay based on Reaction Time. Before each advance, monsters that lose awareness leave the timeline and newly aware monsters join with their own reaction delay. Existing participants keep their recovery.
 2. The combat timeline advances to whoever becomes ready first.
 3. That actor takes an action.
 4. The actor receives its Recovery Time.

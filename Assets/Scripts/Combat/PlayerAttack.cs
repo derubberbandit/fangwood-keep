@@ -107,6 +107,7 @@ namespace Fangwood.Combat
                 return 0f;
             }
 
+            target.Provoked = true;
             float chance = CombatFormulas.PartyHitChance(attacker.AttackRating, target.ArmorClass);
             if (CombatFormulas.RollHit(GameRandom.Source, chance))
             {
@@ -168,6 +169,7 @@ namespace Fangwood.Combat
                     CombatEvents.RaiseLog($"{name}'s shot finds nothing left to hit.");
                     return;
                 }
+                target.Provoked = true; // Even a missed shot alerts its intended target on arrival.
                 if (hits)
                 {
                     CombatEvents.RaiseLog($"{name} shoots {target.DisplayName} for {Describe(hit)}.");

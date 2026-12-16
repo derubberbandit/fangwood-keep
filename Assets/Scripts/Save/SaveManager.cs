@@ -176,6 +176,7 @@ namespace Fangwood.Save
                     id = pair.Value,
                     definitionId = monster.definition != null ? monster.definition.Id : null,
                     hitPoints = monster.CurrentHitPoints,
+                    provoked = monster.Provoked,
                     x = t.position.x, y = t.position.y, z = t.position.z,
                     yaw = t.eulerAngles.y,
                     weakenRemaining = monster.WeakenRemaining,
@@ -289,6 +290,7 @@ namespace Fangwood.Save
 
                 monster.RestoreHitPoints(entry.hitPoints);
                 monster.RestoreWeaken(entry.weakenRemaining, entry.weakenMultiplier);
+                monster.Provoked = entry.provoked;
                 var cc = monster.GetComponent<CharacterController>();
                 bool ccEnabled = cc != null && cc.enabled;
                 if (cc != null) cc.enabled = false;

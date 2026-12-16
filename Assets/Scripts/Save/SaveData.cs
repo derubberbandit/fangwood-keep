@@ -150,6 +150,7 @@ namespace Fangwood.Save
         /// <summary>For sanity checks and future respawning; the scene object decides what the monster is.</summary>
         public string definitionId;
         public bool dead;
+        public bool provoked;
         public int hitPoints;
         public float x, y, z, yaw;
         /// <summary>Seconds of Weaken left (0 = none) and its damage multiplier.</summary>

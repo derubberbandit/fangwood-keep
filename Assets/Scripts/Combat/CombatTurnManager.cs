@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
 using Fangwood.Core;
 using Fangwood.Monsters;
 using Fangwood.Party;
@@ -72,17 +71,10 @@ namespace Fangwood.Combat
             waitingForPresentation = false;
             CurrentPartyMember = null;
 
-            var combatants = new List<ICombatant>();
+            // Party first for exact ties. The first advance recruits aware monsters.
             var party = PartyManager.Instance;
-            if (party != null) combatants.AddRange(party.Members);   // party first: wins exact ties
-            foreach (var monster in MonsterHealth.Living)
-            {
-                var ai = monster.GetComponent<MonsterAI>();
-                if (ai != null && ai.CanAct) combatants.Add(ai);
-            }
-
-            // Nobody starts ready: everyone is placed at their Reaction Time.
-            timeline.Begin(combatants);
+            if (party != null) timeline.Begin(party.Members);
+            else timeline.Clear();
             Debug.Log("Turn-based initiative begins.");
             AdvanceToNextActor();
         }
@@ -110,8 +102,7 @@ namespace Fangwood.Combat
                 return;
             }
 
-            AddMonstersThatJoined();
-            PruneDestroyedMonsters();
+            RefreshEncounter(party);
 
             float clockBefore = timeline.Clock;
             var next = timeline.NextReady();
@@ -140,23 +131,20 @@ namespace Fangwood.Combat
             }
         }
 
-        private void AddMonstersThatJoined()
+        private void RefreshEncounter(PartyManager party)
         {
+            // Dead and disabled monsters may already be absent from Living.
+            for (int i = timeline.Actors.Count - 1; i >= 0; i--)
+                if (timeline.Actors[i] is MonsterAI ai && !ai.CanAct) timeline.Remove(ai);
+
             foreach (var monster in MonsterHealth.Living)
             {
                 var ai = monster.GetComponent<MonsterAI>();
-                if (ai == null || !ai.CanAct) continue;
-                bool known = false;
-                foreach (var actor in timeline.Actors)
-                    if (ReferenceEquals(actor, ai)) { known = true; break; }
-                if (!known) timeline.Add(ai);
+                if (ai == null) continue;
+                // Add is idempotent. Only newcomers get an initial reaction delay.
+                if (ai.IsAwareOfParty(party)) timeline.Add(ai);
+                else timeline.Remove(ai);
             }
-        }
-
-        private void PruneDestroyedMonsters()
-        {
-            for (int i = timeline.Actors.Count - 1; i >= 0; i--)
-                if (timeline.Actors[i] is MonsterAI ai && ai == null) timeline.Remove(ai);
         }
 
         private IEnumerator PresentationBeat(float seconds)

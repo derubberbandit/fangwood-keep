@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Fangwood.Monsters
 {
     /// <summary>
-    /// Real time: pursue the party inside aggro range and attack whenever recovered.
+    /// Real time: pursue the party while aware and attack whenever recovered.
     /// Turn based: CombatTurnManager calls TakeTurnBasedAction(); out of reach the monster walks
     /// up to turnMoveDistance over several frames (never a teleport) and reports back when done.
     /// </summary>
@@ -27,7 +27,7 @@ namespace Fangwood.Monsters
         public float RecoveryTime => Definition != null ? Definition.recovery : 1.2f;
         public string CombatName => health != null ? health.DisplayName : name;
         // "this != null" is Unity's destroyed-object check: a destroyed monster can still sit in the timeline list.
-        public bool CanAct => this != null && isActiveAndEnabled && health != null && !health.IsDead;
+        public bool CanAct => this != null && isActiveAndEnabled && health != null && health.isActiveAndEnabled && !health.IsDead;
         public bool IsReady => RecoveryRemaining <= 0f;
 
         private float AttackRange => Definition != null ? Definition.attackRange : 1.6f;
@@ -42,6 +42,38 @@ namespace Fangwood.Monsters
             health = GetComponent<MonsterHealth>();
             controller = GetComponent<CharacterController>();
             visual = GetComponentInChildren<MonsterVisual>();
+        }
+
+        // Shared by real-time pursuit and the initiative manager. Other monsters and triggers
+        // don't provide cover. Fall back to the full query only for unusually crowded sight lines.
+        private static readonly RaycastHit[] sightHits = new RaycastHit[8];
+
+        public bool IsAwareOfParty(PartyManager party)
+        {
+            if (!CanAct || party == null || party.IsDefeated) return false;
+            bool nearby = FlatOffsetToParty(party).sqrMagnitude <= AggroRange * AggroRange;
+            if (!nearby && !health.Provoked) return false;
+
+            Vector3 origin = controller.bounds.center;
+            Vector3 ray = party.transform.position - origin;
+            float distance = ray.magnitude;
+            int count = Physics.RaycastNonAlloc(origin, ray.normalized, sightHits, distance,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            var hits = count < sightHits.Length ? sightHits : Physics.RaycastAll(origin, ray.normalized,
+                distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            if (hits != sightHits) count = hits.Length;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = hits[i].collider;
+                if (hit.transform.IsChildOf(party.transform) || hit.GetComponentInParent<MonsterHealth>() != null)
+                    continue;
+                health.Provoked = false;
+                return false;
+            }
+
+            // Once inside normal range, the usual escape distance applies again.
+            if (nearby) health.Provoked = false;
+            return true;
         }
 
         private void Update()
@@ -60,16 +92,14 @@ namespace Fangwood.Monsters
 
             RecoveryRemaining = Mathf.Max(0f, RecoveryRemaining - Time.deltaTime);
 
-            Vector3 toParty = FlatOffsetToParty(party);
-            float distance = toParty.magnitude;
-
-            if (distance > AggroRange)
+            if (!IsAwareOfParty(party))
             {
                 if (visual != null) visual.SetMoving(false);
                 return;
             }
 
-            if (distance > AttackRange)
+            Vector3 toParty = FlatOffsetToParty(party);
+            if (toParty.magnitude > AttackRange)
             {
                 controller.Move(toParty.normalized * MoveSpeed * Time.deltaTime);
                 if (visual != null) visual.SetMoving(true);

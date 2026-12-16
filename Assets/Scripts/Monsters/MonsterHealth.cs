@@ -37,6 +37,8 @@ namespace Fangwood.Monsters
         public int Level => definition != null ? definition.level : 1;
         public string DisplayName => definition != null ? definition.DisplayName : name;
         public bool IsDead { get; private set; }
+        // A hostile action can draw this monster from beyond its normal detection range.
+        public bool Provoked { get; internal set; }
 
         public event Action<int> Damaged;
         public event Action Died;
@@ -118,6 +120,7 @@ namespace Fangwood.Monsters
         {
             if (IsDead || amount <= 0) return;
 
+            Provoked = true;
             CurrentHitPoints = Mathf.Max(0, CurrentHitPoints - amount);
             Debug.Log($"{DisplayName} takes {amount} damage. HP {CurrentHitPoints}/{MaxHitPoints}");
 

@@ -224,6 +224,7 @@ namespace Fangwood.Magic
                 {
                     if (target != null && !target.IsDead)
                     {
+                        target.Provoked = true;
                         int dealt = target.Resisted(amount, spell.damageType);
                         CombatEvents.RaiseLog($"{casterName}'s {spell.DisplayName} hits {target.DisplayName} for {dealt}.");
                         target.TakeDamage(dealt);
@@ -265,6 +266,7 @@ namespace Fangwood.Magic
                 return;
             }
 
+            target.Provoked = true;
             switch (spell.effect)
             {
                 case SpellEffect.Weaken:
