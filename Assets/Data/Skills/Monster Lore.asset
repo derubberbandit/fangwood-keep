@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e730d99fcd7433f986097c07c8b2709, type: 3}
+  m_Name: Monster Lore
+  m_EditorClassIdentifier: Fangwood::Fangwood.Data.SkillDefinition
+  id: skill.monster_lore
+  displayName: Monster Lore
+  description: Knowing a creature's strengths and weaknesses at a glance.
+  icon: {fileID: 0}
+  category: 3
+  appliesWhen: 0
+  basic:
+    attackPerRank: 0
+    damagePerRank: 0
+    armorClassPerRank: 0
+    recoveryReductionPerRank: 0
+    hitPointsPerRank: 0
+    spellPointsPerRank: 0
+    experiencePercentPerRank: 0
+    summary: No effect yet.
+  expert:
+    attackPerRank: 0
+    damagePerRank: 0
+    armorClassPerRank: 0
+    recoveryReductionPerRank: 0
+    hitPointsPerRank: 0
+    spellPointsPerRank: 0
+    experiencePercentPerRank: 0
+    summary: No effect yet.
+  master:
+    attackPerRank: 0
+    damagePerRank: 0
+    armorClassPerRank: 0
+    recoveryReductionPerRank: 0
+    hitPointsPerRank: 0
+    spellPointsPerRank: 0
+    experiencePercentPerRank: 0
+    summary: No effect yet.
+  grandmaster:
+    attackPerRank: 0
+    damagePerRank: 0
+    armorClassPerRank: 0
+    recoveryReductionPerRank: 0
+    hitPointsPerRank: 0
+    spellPointsPerRank: 0
+    experiencePercentPerRank: 0
+    summary: No effect yet.

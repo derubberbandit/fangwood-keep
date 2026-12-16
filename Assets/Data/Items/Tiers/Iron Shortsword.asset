@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 861e2da9606449a89f34361a05457fd2, type: 3}
+  m_Name: Iron Shortsword
+  m_EditorClassIdentifier: Fangwood::Fangwood.Data.ItemDefinition
+  id: item.iron_shortsword
+  displayName: Iron Shortsword
+  description: 
+  icon: {fileID: 0}
+  type: 1
+  value: 40
+  width: 1
+  height: 3
+  skill: {fileID: 11400000, guid: edde0ce46177c2f48a7fe67f85ef3936, type: 2}
+  baseTier: 1
+  enchantable: 1
+  fixedEnchantments: []
+  damageDiceCount: 1
+  damageDiceSides: 5
+  damageBonus: 1
+  recoveryMultiplier: 1
+  isRanged: 0
+  twoHanded: 0
+  offHandAllowed: 1
+  armorClass: 0
+  spellPointBonus: 0
+  restoreHitPoints: 0
+  restoreSpellPoints: 0

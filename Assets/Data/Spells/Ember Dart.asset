@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cde79649436f420999ebc5596714d2a0, type: 3}
+  m_Name: Ember Dart
+  m_EditorClassIdentifier: Fangwood::Fangwood.Data.SpellDefinition
+  id: spell.ember_dart
+  displayName: Ember Dart
+  description: A dart of glowing embers that flies to one foe.
+  icon: {fileID: 0}
+  school: {fileID: 11400000, guid: adb58922a703d2546a7890c9be2cb84b, type: 2}
+  requiredMastery: 1
+  spellPointCost: 4
+  recovery: 1.5
+  targeting: 0
+  effect: 0
+  range: 20
+  projectileSpeed: 14
+  radius: 4
+  baseDice: 0
+  dicePerRank: 1
+  diceSides: 4
+  flatAmount: 2
+  damageType: 1
+  durationBase: 0
+  durationPerRank: 0
+  magnitudeBase: 0
+  magnitudePerRank: 0
+  damageMultiplier: 0.5
+  color: {r: 1, g: 0.55, b: 0.15, a: 1}

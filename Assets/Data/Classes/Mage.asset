@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 188de1677b3b444e9d96cdc1063bf86d, type: 3}
+  m_Name: Mage
+  m_EditorClassIdentifier: Fangwood::Fangwood.Data.CharacterClassDefinition
+  id: class.mage
+  displayName: Mage
+  description: 
+  icon: {fileID: 0}
+  startingAttributes:
+    might: 8
+    intellect: 18
+    personality: 10
+    endurance: 6
+    accuracy: 8
+    speed: 6
+    luck: 10
+  baseHitPoints: 18
+  hitPointsPerLevel: 4
+  spellPointAttribute: 1
+  baseSpellPoints: 20
+  spellPointsPerLevel: 3
+  reactionTime: 1
+  baseRecovery: 1.5
+  targetWeight: 100
+  startingWeapon: {fileID: 11400000, guid: 954c890201860904cb0b382c0e216fd7, type: 2}
+  startingArmor: {fileID: 11400000, guid: 44f7dda07f45d6f4a833d28fed05801d, type: 2}
+  startingShield: {fileID: 0}
+  startingItems:
+  - {fileID: 11400000, guid: b03ca0ca3a677494ba9d10cf95f0c5f8, type: 2}
+  - {fileID: 11400000, guid: 6431645aa7caad9428895f5f50e3ca5e, type: 2}
+  startingSpells:
+  - {fileID: 11400000, guid: d56034625da81824b97d3ac7d9ed6626, type: 2}
+  - {fileID: 11400000, guid: 280b71444dff45347b86160751252983, type: 2}
+  - {fileID: 11400000, guid: d51831bb74c1e964384b7a10120a5fa7, type: 2}
+  - {fileID: 11400000, guid: ff7aac0bca3d8924e88214b58e698617, type: 2}
+  skills:
+  - skill: {fileID: 11400000, guid: d832890461533ba4f82299e4f79901cc, type: 2}
+    maxMastery: 2
+    startingRank: 1
+  - skill: {fileID: 11400000, guid: adb58922a703d2546a7890c9be2cb84b, type: 2}
+    maxMastery: 4
+    startingRank: 1
+  - skill: {fileID: 11400000, guid: dcf7aa29a6ba5a247bd624f7e841b96c, type: 2}
+    maxMastery: 3
+    startingRank: 1
+  - skill: {fileID: 11400000, guid: 47e477a1e6f9d8740a1988d8e67eb3db, type: 2}
+    maxMastery: 3
+    startingRank: 1
+  - skill: {fileID: 11400000, guid: 5b561c7f4db8c504eb9b51ac65ede581, type: 2}
+    maxMastery: 4
+    startingRank: 0
+  - skill: {fileID: 11400000, guid: f339f24b353a8624a9bc40173de9b2a6, type: 2}
+    maxMastery: 3
+    startingRank: 0
+  - skill: {fileID: 11400000, guid: eeabea8c1908c1b4e9c4a17dd4cfa52e, type: 2}
+    maxMastery: 3
+    startingRank: 0
+  - skill: {fileID: 11400000, guid: fda35985ad8a0e74dbb17907913ecf08, type: 2}
+    maxMastery: 2
+    startingRank: 0

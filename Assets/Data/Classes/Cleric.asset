@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 188de1677b3b444e9d96cdc1063bf86d, type: 3}
+  m_Name: Cleric
+  m_EditorClassIdentifier: Fangwood::Fangwood.Data.CharacterClassDefinition
+  id: class.cleric
+  displayName: Cleric
+  description: 
+  icon: {fileID: 0}
+  startingAttributes:
+    might: 10
+    intellect: 10
+    personality: 16
+    endurance: 12
+    accuracy: 10
+    speed: 8
+    luck: 10
+  baseHitPoints: 18
+  hitPointsPerLevel: 4
+  spellPointAttribute: 2
+  baseSpellPoints: 20
+  spellPointsPerLevel: 3
+  reactionTime: 1
+  baseRecovery: 1.5
+  targetWeight: 100
+  startingWeapon: {fileID: 11400000, guid: 69ced5f0dcd3bb642ab9024bc6b26a7b, type: 2}
+  startingArmor: {fileID: 11400000, guid: 9dd44b2a9acf8064fa1c7f9d7c14b44a, type: 2}
+  startingShield: {fileID: 11400000, guid: c7616f6e252148d46a285af0353ef754, type: 2}
+  startingItems:
+  - {fileID: 11400000, guid: b03ca0ca3a677494ba9d10cf95f0c5f8, type: 2}
+  - {fileID: 11400000, guid: b03ca0ca3a677494ba9d10cf95f0c5f8, type: 2}
+  startingSpells:
+  - {fileID: 11400000, guid: 8539d735a4d0ee645b1c4c7ff3706f8c, type: 2}
+  - {fileID: 11400000, guid: e2e752334f9007749be0f3e3e2ad3642, type: 2}
+  skills:
+  - skill: {fileID: 11400000, guid: 51be3f1be8560e64fbba103b190a7c00, type: 2}
+    maxMastery: 3
+    startingRank: 1
+  - skill: {fileID: 11400000, guid: ffdf16fa8f8cb9040adaea4a1607e563, type: 2}
+    maxMastery: 4
+    startingRank: 1
+  - skill: {fileID: 11400000, guid: cb45fec69da9c7149b08436c582c3325, type: 2}
+    maxMastery: 4
+    startingRank: 1
+  - skill: {fileID: 11400000, guid: 2377aeca78e6b5343a6565484fb34e20, type: 2}
+    maxMastery: 2
+    startingRank: 1
+  - skill: {fileID: 11400000, guid: 38147a0e2499f4d42975256331622f86, type: 2}
+    maxMastery: 3
+    startingRank: 1
+  - skill: {fileID: 11400000, guid: fd808d315583fa842a7759df12c40d5f, type: 2}
+    maxMastery: 3
+    startingRank: 0
+  - skill: {fileID: 11400000, guid: 47e477a1e6f9d8740a1988d8e67eb3db, type: 2}
+    maxMastery: 3
+    startingRank: 0
+  - skill: {fileID: 11400000, guid: b3a04432173d8d94f97eeb4c324fc77b, type: 2}
+    maxMastery: 2
+    startingRank: 0

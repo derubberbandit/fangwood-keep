@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e730d99fcd7433f986097c07c8b2709, type: 3}
+  m_Name: Toughness
+  m_EditorClassIdentifier: Fangwood::Fangwood.Data.SkillDefinition
+  id: skill.toughness
+  displayName: Toughness
+  description: 'Hard living and harder training: more hit points.'
+  icon: {fileID: 0}
+  category: 3
+  appliesWhen: 1
+  basic:
+    attackPerRank: 0
+    damagePerRank: 0
+    armorClassPerRank: 0
+    recoveryReductionPerRank: 0
+    hitPointsPerRank: 1
+    spellPointsPerRank: 0
+    experiencePercentPerRank: 0
+    summary: +1 HP per rank
+  expert:
+    attackPerRank: 0
+    damagePerRank: 0
+    armorClassPerRank: 0
+    recoveryReductionPerRank: 0
+    hitPointsPerRank: 2
+    spellPointsPerRank: 0
+    experiencePercentPerRank: 0
+    summary: +2 HP per rank
+  master:
+    attackPerRank: 0
+    damagePerRank: 0
+    armorClassPerRank: 0
+    recoveryReductionPerRank: 0
+    hitPointsPerRank: 3
+    spellPointsPerRank: 0
+    experiencePercentPerRank: 0
+    summary: +3 HP per rank
+  grandmaster:
+    attackPerRank: 0
+    damagePerRank: 0
+    armorClassPerRank: 0
+    recoveryReductionPerRank: 0
+    hitPointsPerRank: 4
+    spellPointsPerRank: 0
+    experiencePercentPerRank: 0
+    summary: +4 HP per rank

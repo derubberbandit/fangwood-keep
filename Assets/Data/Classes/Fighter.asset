@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 188de1677b3b444e9d96cdc1063bf86d, type: 3}
+  m_Name: Fighter
+  m_EditorClassIdentifier: Fangwood::Fangwood.Data.CharacterClassDefinition
+  id: class.fighter
+  displayName: Fighter
+  description: 
+  icon: {fileID: 0}
+  startingAttributes:
+    might: 14
+    intellect: 8
+    personality: 8
+    endurance: 16
+    accuracy: 12
+    speed: 10
+    luck: 10
+  baseHitPoints: 18
+  hitPointsPerLevel: 4
+  spellPointAttribute: 0
+  baseSpellPoints: 0
+  spellPointsPerLevel: 0
+  reactionTime: 1
+  baseRecovery: 1.5
+  targetWeight: 175
+  startingWeapon: {fileID: 11400000, guid: 6758034f01112d945a4e06d2adce2be2, type: 2}
+  startingArmor: {fileID: 11400000, guid: ce12105e492aa604cafac6e98a1119b8, type: 2}
+  startingShield: {fileID: 11400000, guid: aa39c5614ac2f424aa36295d5dd2178a, type: 2}
+  startingRangedWeapon: {fileID: 11400000, guid: 9bcc8a63512e3464d960c9bca10cb310, type: 2}
+  startingItems:
+  - {fileID: 11400000, guid: b03ca0ca3a677494ba9d10cf95f0c5f8, type: 2}
+  - {fileID: 11400000, guid: b03ca0ca3a677494ba9d10cf95f0c5f8, type: 2}
+  startingSpells: []
+  skills:
+  - skill: {fileID: 11400000, guid: edde0ce46177c2f48a7fe67f85ef3936, type: 2}
+    maxMastery: 4
+    startingRank: 1
+  - skill: {fileID: 11400000, guid: 189d30686ba88e044aefbea53a743059, type: 2}
+    maxMastery: 4
+    startingRank: 1
+  - skill: {fileID: 11400000, guid: 38147a0e2499f4d42975256331622f86, type: 2}
+    maxMastery: 3
+    startingRank: 1
+  - skill: {fileID: 11400000, guid: 298a1e01c994d0a41ba45d9b9885e23e, type: 2}
+    maxMastery: 3
+    startingRank: 1
+  - skill: {fileID: 11400000, guid: 88dca333c5c9e7640bd0cb3ed47369b0, type: 2}
+    maxMastery: 3
+    startingRank: 0
+  - skill: {fileID: 11400000, guid: a7aad5ad2fc5df3498e689b26a8e2c04, type: 2}
+    maxMastery: 3
+    startingRank: 0
+  - skill: {fileID: 11400000, guid: 96183f86af5cd7143a8071996d8062c3, type: 2}
+    maxMastery: 3
+    startingRank: 1
+  - skill: {fileID: 11400000, guid: 40cc72e91ce99c847af72b0f441f92c8, type: 2}
+    maxMastery: 3
+    startingRank: 0
+  - skill: {fileID: 11400000, guid: 083d09d0419240347b0c2b0e2756ae5d, type: 2}
+    maxMastery: 2
+    startingRank: 1

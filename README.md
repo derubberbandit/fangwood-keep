@@ -10,6 +10,8 @@ An original first-person party RPG in Unity, inspired by the feel of classic par
 
 1. Install Git LFS (`git lfs install`) before cloning.
 2. Open the folder in Unity Hub with editor 6000.5.7f1.
-3. Open `Assets/Scenes/TestRoom.unity`.
+3. Open `Assets/Scenes/TestRoom.unity` and press **Play**. The populated room and its starter data are included. **Fangwood > Build Test Room** regenerates the scene and can overwrite scene edits.
+
+Use the arrow keys to move and turn. Click a monster to target it, hold **A** to attack, and press **Enter** to toggle turn-based combat. **Space** waits a turn. Press **I** for inventory, **K** for skills, **C** for the spellbook, **S** to quick-cast, and **E** to collect loot.
 
 All art, audio and text in this project are original or properly licensed.

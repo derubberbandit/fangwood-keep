@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e730d99fcd7433f986097c07c8b2709, type: 3}
+  m_Name: Unarmed
+  m_EditorClassIdentifier: Fangwood::Fangwood.Data.SkillDefinition
+  id: skill.unarmed
+  displayName: Unarmed
+  description: Fists, feet and elbows, when no weapon is in hand.
+  icon: {fileID: 0}
+  category: 0
+  appliesWhen: 5
+  basic:
+    attackPerRank: 1
+    damagePerRank: 0.5
+    armorClassPerRank: 0
+    recoveryReductionPerRank: 0
+    hitPointsPerRank: 0
+    spellPointsPerRank: 0
+    experiencePercentPerRank: 0
+    summary: +1 attack and +0.5 damage per rank
+  expert:
+    attackPerRank: 1
+    damagePerRank: 1
+    armorClassPerRank: 0
+    recoveryReductionPerRank: 0
+    hitPointsPerRank: 0
+    spellPointsPerRank: 0
+    experiencePercentPerRank: 0
+    summary: +1 attack and +1 damage per rank
+  master:
+    attackPerRank: 1.5
+    damagePerRank: 1
+    armorClassPerRank: 0
+    recoveryReductionPerRank: 0.02
+    hitPointsPerRank: 0
+    spellPointsPerRank: 0
+    experiencePercentPerRank: 0
+    summary: +1.5 attack, +1 damage and 2% quicker recovery per rank
+  grandmaster:
+    attackPerRank: 2
+    damagePerRank: 1.5
+    armorClassPerRank: 0
+    recoveryReductionPerRank: 0.03
+    hitPointsPerRank: 0
+    spellPointsPerRank: 0
+    experiencePercentPerRank: 0
+    summary: +2 attack, +1.5 damage and 3% quicker recovery per rank

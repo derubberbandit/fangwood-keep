@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b428040979b43b6a8929f8d9ce9eff9, type: 3}
+  m_Name: Skeleton
+  m_EditorClassIdentifier: Fangwood::Fangwood.Data.MonsterDefinition
+  id: monster.skeleton
+  displayName: Skeleton
+  description: 
+  icon: {fileID: 0}
+  level: 3
+  hitPoints: 12
+  armorClass: 6
+  damageDiceCount: 1
+  damageDiceSides: 4
+  damageBonus: 0
+  attackDamageType: 0
+  resistances:
+    physical: 0
+    fire: 0
+    cold: 20
+    storm: 0
+    poison: 50
+    mind: 0
+    shadow: 0
+  family: 1
+  breakChancePercent: 0
+  reactionTime: 0.9
+  recovery: 1.2
+  moveSpeed: 2
+  aggroRange: 10
+  attackRange: 1.6
+  turnMoveDistance: 1.5
+  experience: 60
+  goldMin: 4
+  goldMax: 14
+  treasureLevel: 2
+  loot:
+  - item: {fileID: 11400000, guid: b03ca0ca3a677494ba9d10cf95f0c5f8, type: 2}
+    chancePercent: 40
+    randomTreasureLevel: 0
+    randomCategory: 0
+  - item: {fileID: 11400000, guid: c33cef2e9d2cb0e4c83d2f53f27c66f8, type: 2}
+    chancePercent: 30
+    randomTreasureLevel: 0
+    randomCategory: 0
+  - item: {fileID: 11400000, guid: 5c487488f9bc18a4d8e77e5d1c5eab9c, type: 2}
+    chancePercent: 10
+    randomTreasureLevel: 0
+    randomCategory: 0
+  - item: {fileID: 0}
+    chancePercent: 25
+    randomTreasureLevel: -1
+    randomCategory: 0
+  sprite: {fileID: 0}
+  placeholderColor: {r: 0.88, g: 0.86, b: 0.76, a: 1}
+  spriteHeight: 1.8
+  prefab: {fileID: 0}

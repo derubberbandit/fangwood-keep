@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 861e2da9606449a89f34361a05457fd2, type: 3}
+  m_Name: Gravebell Maul
+  m_EditorClassIdentifier: Fangwood::Fangwood.Data.ItemDefinition
+  id: item.gravebell_maul
+  displayName: Gravebell Maul
+  description: 
+  icon: {fileID: 0}
+  type: 1
+  value: 840
+  width: 2
+  height: 4
+  skill: {fileID: 11400000, guid: 51be3f1be8560e64fbba103b190a7c00, type: 2}
+  baseTier: 4
+  enchantable: 1
+  fixedEnchantments: []
+  damageDiceCount: 3
+  damageDiceSides: 5
+  damageBonus: 6
+  recoveryMultiplier: 1.35
+  isRanged: 0
+  twoHanded: 1
+  offHandAllowed: 0
+  armorClass: 0
+  spellPointBonus: 0
+  restoreHitPoints: 0
+  restoreSpellPoints: 0
