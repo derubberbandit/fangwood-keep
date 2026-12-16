@@ -407,6 +407,7 @@ namespace Fangwood.Editor
             systems.AddComponent<PlayerHUD>();
             systems.AddComponent<SpellbookUI>();
             systems.AddComponent<SkillsUI>();
+            systems.AddComponent<CharacterSheetUI>();
             systems.AddComponent<InventoryUI>();
             systems.AddComponent<LootManager>();
             systems.AddComponent<SaveManager>().database = content.database;

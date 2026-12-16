@@ -354,6 +354,7 @@ Expected controls at this point:
 | Insert | Recenter vertical look |
 | Left Mouse | Select monster |
 | E | Take the nearest loot/pickup in front |
+| P / right-click portrait | Character sheet for the active or clicked member. Tabs inspect other members without changing initiative. Hover over rows for details. P or Esc closes. |
 | I | Inventory (Esc closes) |
 | F5 / F9 | Quick save / quick load |
 | Shift+F1 / F2 / F3 | Save to slot 1 / 2 / 3 |

@@ -498,6 +498,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "CharacterSheet",
+                    "type": "Button",
+                    "id": "f0a84286-68bf-44e1-bdb1-650a7c61930d",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "CloseMenu",
                     "type": "Button",
                     "id": "10bca75a-1c48-4551-bfa6-6d82839ea609",
@@ -758,6 +767,17 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Inventory",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "fa3c144e-0692-4106-8ca1-416bf88a3ad9",
+                    "path": "<Keyboard>/p",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "CharacterSheet",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

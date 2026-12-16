@@ -194,7 +194,7 @@ namespace Fangwood.UI
             if (!show) return;
             var m = party.Members[hovered];
             tooltipText.text =
-                $"<b>{m.Name}</b>   Lv {m.Level} {m.Class.DisplayName}\n" +
+                $"<b>{m.Name}</b>   Lv {m.Level} {m.Class.DisplayName}     <color=#ffd27f>Right-click to inspect</color>\n" +
                 (m.IsDead ? "DEAD\n" :
                     $"HP {m.CurrentHitPoints}/{m.MaxHitPoints}" + (m.MaxSpellPoints > 0 ? $"   SP {m.CurrentSpellPoints}/{m.MaxSpellPoints}" : "") +
                     $"   AC {m.ArmorClass}   {(m.IsReady ? "READY" : m.RecoveryRemaining.ToString("0.0") + "s")}\n") +
@@ -288,7 +288,13 @@ namespace Fangwood.UI
             p.root = unit.rectTransform;
             unit.raycastTarget = true;
             var pointer = unit.gameObject.AddComponent<UiPointer>();
-            pointer.Clicked = e => { if (e.button == PointerEventData.InputButton.Left) OnPanelClicked(index); };
+            pointer.Clicked = e =>
+            {
+                if (e.button == PointerEventData.InputButton.Left) OnPanelClicked(index);
+                else if (e.button == PointerEventData.InputButton.Right && !GameInput.GameplayBlocked &&
+                         party != null && index < party.Members.Count && TryGetComponent<CharacterSheetUI>(out var sheet))
+                    sheet.OpenFor(party.Members[index]);
+            };
             pointer.Entered = () => hovered = index;
             pointer.Exited = () => { if (hovered == index) hovered = -1; };
             var rt = p.root;

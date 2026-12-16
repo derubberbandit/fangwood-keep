@@ -52,7 +52,9 @@ namespace Fangwood.UI
             }
         }
 
-        public void Open()
+        public void Open() => OpenFor(null);
+
+        public void OpenFor(PartyMember member)
         {
             var party = PartyManager.Instance;
             if (IsOpen || party == null || party.Members.Count == 0) return;
@@ -62,7 +64,7 @@ namespace Fangwood.UI
             openMenu = this;
             GameInput.BlockGameplay();
             GamePause.Push();
-            Member = DefaultMember(party) ?? party.Members[0];
+            Member = member ?? DefaultMember(party) ?? party.Members[0];
             canvasRoot.gameObject.SetActive(true);
             Rebuild();
         }
