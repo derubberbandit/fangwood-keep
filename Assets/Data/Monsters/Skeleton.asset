@@ -60,7 +60,10 @@ MonoBehaviour:
     chancePercent: 25
     randomTreasureLevel: -1
     randomCategory: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: d98ae92576fb564449e7b6619471159c, type: 3}
+  stepLeft: {fileID: 21300000, guid: 517be7a7625d6d640b1b3269ea7619a6, type: 3}
+  stepRight: {fileID: 21300000, guid: 86b524ad4a68fd44d9f36f4de085ec23, type: 3}
+  attackPose: {fileID: 21300000, guid: 268061933ab89f04592cc9123e5b21e4, type: 3}
   placeholderColor: {r: 0.88, g: 0.86, b: 0.76, a: 1}
   spriteHeight: 1.8
   prefab: {fileID: 0}

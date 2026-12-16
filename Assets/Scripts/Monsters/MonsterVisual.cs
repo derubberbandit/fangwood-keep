@@ -1,4 +1,5 @@
 using System.Collections;
+using Fangwood.Data;
 using UnityEngine;
 
 namespace Fangwood.Monsters
@@ -33,6 +34,9 @@ namespace Fangwood.Monsters
 
         private SpriteRenderer spriteRenderer;
         private MonsterHealth health;
+        private MonsterDefinition definition;
+        private Sprite idle;
+        private float attackPoseRemaining;
         private Vector3 baseLocalPosition;
         private Vector3 baseScale;
         private Color baseColor;
@@ -48,7 +52,7 @@ namespace Fangwood.Monsters
             spriteRenderer = GetComponent<SpriteRenderer>();
             health = GetComponentInParent<MonsterHealth>();
 
-            var definition = health != null ? health.definition : null;
+            definition = health != null ? health.definition : null;
             if (spriteRenderer.sprite == null)
             {
                 if (definition != null && definition.sprite != null)
@@ -62,6 +66,7 @@ namespace Fangwood.Monsters
                 }
             }
 
+            idle = spriteRenderer.sprite;
             baseLocalPosition = transform.localPosition;
             baseScale = transform.localScale;
             baseColor = spriteRenderer.color;
@@ -83,7 +88,11 @@ namespace Fangwood.Monsters
 
         public void SetMoving(bool value) => moving = value;
 
-        public void PlayAttack() => StartReaction(Pulse(attackDuration, attackScale, 0f));
+        public void PlayAttack()
+        {
+            attackPoseRemaining = attackDuration;
+            StartReaction(Pulse(attackDuration, attackScale, 0f));
+        }
 
         private void OnDamaged(int amount) => StartReaction(Pulse(hitDuration, hitScale, 1f));
 
@@ -151,6 +160,23 @@ namespace Fangwood.Monsters
             {
                 bobTime = 0f;
             }
+
+            // Use authored frames only for the corresponding definition sprite. A custom
+            // renderer or an older definition can still use the original single-frame motion.
+            if (definition != null && idle == definition.sprite)
+            {
+                Sprite pose = idle;
+                if (attackPoseRemaining > 0f && definition.attackPose != null)
+                    pose = definition.attackPose;
+                else if (moving && definition.stepLeft != null && definition.stepRight != null)
+                {
+                    float stride = Mathf.Sin(bobTime);
+                    if (stride > 0.4f) pose = definition.stepLeft;
+                    if (stride < -0.4f) pose = definition.stepRight;
+                }
+                if (spriteRenderer.sprite != pose) spriteRenderer.sprite = pose;
+            }
+            attackPoseRemaining = Mathf.Max(0f, attackPoseRemaining - Time.deltaTime);
 
             transform.localPosition = baseLocalPosition + offset;
             transform.localScale = baseScale * reactionScale;

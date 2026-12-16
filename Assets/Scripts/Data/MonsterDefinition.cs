@@ -53,6 +53,8 @@ namespace Fangwood.Data
         [Header("Visuals")]
         [Tooltip("Optional sprite. When empty a generated placeholder silhouette in this colour is used.")]
         public Sprite sprite;
+        [Tooltip("Optional movement and attack frames, aligned at the feet like the idle sprite.")]
+        public Sprite stepLeft, stepRight, attackPose;
         public Color placeholderColor = new Color(0.85f, 0.82f, 0.7f);
         [Min(0.1f)] public float spriteHeight = 1.8f;
         [Tooltip("Optional prefab used to spawn this monster.")]
