@@ -4,10 +4,10 @@ using UnityEngine;
 namespace Fangwood.Data
 {
     // Values are serialized by number in assets: only ever append.
-    public enum ItemType { Misc, Weapon, Armor, Shield, Helm, Boots, Ring, Amulet, Potion, Scroll, Book, Cloak }
+    public enum ItemType { Misc, Weapon, Armor, Shield, Helm, Boots, Ring, Amulet, Potion, Scroll, Book, Cloak, Gloves }
 
     /// <summary>Equipment slots on a character.</summary>
-    public enum EquipSlot { None, MainHand, OffHand, Ranged, Armor, Helm, Cloak, Boots, Amulet, Ring1, Ring2 }
+    public enum EquipSlot { None, MainHand, OffHand, Ranged, Armor, Helm, Cloak, Boots, Amulet, Ring1, Ring2, Gloves }
 
     /// <summary>What a random loot entry may produce.</summary>
     public enum LootCategory { Any, Weapon, Armor, Jewelry, Consumable }
@@ -94,6 +94,7 @@ namespace Fangwood.Data
                     case ItemType.Shield: return EquipSlot.OffHand;
                     case ItemType.Helm: return EquipSlot.Helm;
                     case ItemType.Cloak: return EquipSlot.Cloak;
+                    case ItemType.Gloves: return EquipSlot.Gloves;
                     case ItemType.Boots: return EquipSlot.Boots;
                     case ItemType.Amulet: return EquipSlot.Amulet;
                     case ItemType.Ring: return EquipSlot.Ring1;
@@ -125,6 +126,7 @@ namespace Fangwood.Data
                     case ItemType.Shield: return EnchantTarget.Shield;
                     case ItemType.Helm: return EnchantTarget.Helm;
                     case ItemType.Cloak: return EnchantTarget.Cloak;
+                    case ItemType.Gloves: return EnchantTarget.Gloves;
                     case ItemType.Boots: return EnchantTarget.Boots;
                     case ItemType.Ring: return EnchantTarget.Ring;
                     case ItemType.Amulet: return EnchantTarget.Amulet;
@@ -141,7 +143,7 @@ namespace Fangwood.Data
                 switch (type)
                 {
                     case ItemType.Weapon: return LootCategory.Weapon;
-                    case ItemType.Armor: case ItemType.Shield: case ItemType.Helm: case ItemType.Cloak: case ItemType.Boots:
+                    case ItemType.Armor: case ItemType.Shield: case ItemType.Helm: case ItemType.Cloak: case ItemType.Gloves: case ItemType.Boots:
                         return LootCategory.Armor;
                     case ItemType.Ring: case ItemType.Amulet: return LootCategory.Jewelry;
                     case ItemType.Potion: return LootCategory.Consumable;

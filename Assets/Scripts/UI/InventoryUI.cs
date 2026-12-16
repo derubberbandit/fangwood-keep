@@ -112,15 +112,15 @@ namespace Fangwood.UI
 
         private void BuildPaperdoll(PartyMember m)
         {
-            // Two rows of slots: hands, ranged, body, helm, cloak / boots, amulet, rings, then the Drink box.
+            // Two rows of slots: hands, ranged, body, helm, cloak / gloves, boots, amulet, rings, then the Drink box.
             for (int i = 0; i < PartyMember.Slots.Length; i++)
             {
                 int row = i < 6 ? 0 : 1, column = i < 6 ? i : i - 6;
                 SlotBox(m, PartyMember.Slots[i], new Vector2(16 + column * 96, -232 - row * 116), SlotSize);
             }
 
-            var drinkPos = new Vector2(16 + 4 * 96, -348);
-            var drinkSize = new Vector2(184, SlotSize.y);
+            var drinkPos = new Vector2(16 + 5 * 96, -348);
+            var drinkSize = SlotSize;
             var drink = UiKit.Image(Content, "Drink", new Color(0.3f, 0.12f, 0.16f));
             drink.raycastTarget = true;
             UiKit.TopLeft(drink.rectTransform, drinkPos, drinkSize);
@@ -222,7 +222,7 @@ namespace Fangwood.UI
                 case ItemType.Weapon: return new Color(0.42f, 0.24f, 0.12f);
                 case ItemType.Armor: return new Color(0.22f, 0.30f, 0.38f);
                 case ItemType.Shield: return new Color(0.26f, 0.36f, 0.22f);
-                case ItemType.Helm: case ItemType.Cloak: case ItemType.Boots: return new Color(0.27f, 0.27f, 0.36f);
+                case ItemType.Helm: case ItemType.Cloak: case ItemType.Gloves: case ItemType.Boots: return new Color(0.27f, 0.27f, 0.36f);
                 case ItemType.Ring: case ItemType.Amulet: return new Color(0.40f, 0.33f, 0.12f);
                 case ItemType.Potion: return new Color(0.50f, 0.16f, 0.22f);
                 default: return new Color(0.32f, 0.30f, 0.27f);

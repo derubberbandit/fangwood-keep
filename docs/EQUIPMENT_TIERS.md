@@ -17,7 +17,7 @@ enchantment or artifact name comes from another game.
 
 ## 2. Equipment slots
 
-Ten slots per character (decided):
+Eleven slots per character (decided; gloves added on 16 Dec 2026):
 
 | Slot | Holds |
 |---|---|
@@ -25,7 +25,7 @@ Ten slots per character (decided):
 | Off hand | a shield, or a second one-handed weapon that allows it (daggers, one-handed swords) |
 | Ranged | bows and firearms (ranged attacks come in a later Atom; until then they are worn for their enchantments) |
 | Body | body armor or robes |
-| Helm, Cloak, Boots | one each |
+| Helm, Cloak, Gloves, Boots | one each |
 | Amulet | one |
 | Ring | two |
 
@@ -33,7 +33,7 @@ Ten slots per character (decided):
   nothing can go into the off hand while it is held.
 - **Dual wielding:** an off-hand weapon adds its own dice and bonus to every melee hit; the slower of the two weapons sets
   recovery. Only items marked `offHandAllowed` can go there (daggers and one-handed swords in the starter content).
-- Helms, cloaks, boots, rings and amulets need no skill. Weapons, armor and shields still need their skill.
+- Helms, cloaks, gloves, boots, rings and amulets need no skill. Weapons, armor and shields still need their skill.
 
 ## 3. Base item families and tiers
 
@@ -89,13 +89,13 @@ Robes need no skill and work with Evasion: Robes *(existing)* AC 1 / Scholar's R
 
 ### 3.5 Accessories
 
-| Tier | Helm | AC | Cloak | AC | Boots | AC | Ring | Amulet |
-|---|---|---|---|---|---|---|---|---|
-| 1 | Leather Cap | 1 | Wool Mantle | 1 | Soft Boots | 1 | Copper Band | Bone Charm |
-| 2 | Iron Skullcap | 2 | Oilskin Cloak | 2 | Riding Boots | 2 | Silver Ring | Copper Torc |
-| 3 | Nasal Helm | 3 | Fenwalker Cloak | 2 | Greaved Boots | 3 | Gold Signet | Silver Locket |
-| 4 | Barbute | 5 | Ravenfeather Cloak | 3 | Ironclad Sabatons | 4 | Moonstone Ring | Jade Pendant |
-| 5 | Crowned Greathelm | 6 | Starlit Mantle | 4 | Stridewarden Boots | 5 | Starsilver Ring | Starsilver Amulet |
+| Tier | Helm | AC | Cloak | AC | Gloves | AC | Boots | AC | Ring | Amulet |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Leather Cap | 1 | Wool Mantle | 1 | Work Gloves | 1 | Soft Boots | 1 | Copper Band | Bone Charm |
+| 2 | Iron Skullcap | 2 | Oilskin Cloak | 2 | Studded Gloves | 2 | Riding Boots | 2 | Silver Ring | Copper Torc |
+| 3 | Nasal Helm | 3 | Fenwalker Cloak | 2 | Mailed Mitts | 3 | Greaved Boots | 3 | Gold Signet | Silver Locket |
+| 4 | Barbute | 5 | Ravenfeather Cloak | 3 | Plated Gauntlets | 4 | Ironclad Sabatons | 4 | Moonstone Ring | Jade Pendant |
+| 5 | Crowned Greathelm | 6 | Starlit Mantle | 4 | Emberforged Gauntlets | 5 | Stridewarden Boots | 5 | Starsilver Ring | Starsilver Amulet |
 
 Rings and amulets have no stats of their own: they exist to carry enchantments and are always rolled with one.
 Values for every item are in the assets (`Assets/Data/Items/Tiers`), roughly tripling per tier.
@@ -128,7 +128,7 @@ Tunable on the GameDatabase asset (`treasure`):
 | 5 | 0 / 0 / 30 / 50 / 20 | 50% | +10 to +15 | 30% | 25% | 400-1200 |
 | 6 | 0 / 0 / 10 / 45 / 45 | 60% | +15 to +20 | 40% | 25% | 1000-3000 |
 
-Category weights: weapon 30, armor (body, shield, helm, cloak, boots) 35, jewelry 15, consumable 20.
+Category weights: weapon 30, armor (body, shield, helm, cloak, gloves, boots) 35, jewelry 15, consumable 20.
 
 Rolling one item: category → base tier by the weights (among tiers that have items) → a base item of that tier →
 enchant check (always for rings and amulets) → special or standard → maybe a second, standard enchantment (never the same
@@ -164,7 +164,7 @@ character doesn't have.
 | Stormbrand | +storm damage per hit | 1d8 / 2d8 / 3d8 | 4 |
 | Venomed | +poison damage per hit | 1d4 / 2d4 / 3d4 | 3 |
 | Keen-edged | +flat damage | +3 / +5 / +8 | 3 |
-| Truestriking | +attack rating | +5 / +8 / +12 | 3 |
+| Truestriking | +attack rating (also rolls on gloves) | +5 / +8 / +12 | 3 |
 | Wasp-quick | attack recovery faster | 15% / 20% / 25% | 4 |
 | Hindering | each hit pushes the target's next action later (works in both modes: a delay on the initiative timeline, not a stun) | 0.3 / 0.5 / 0.8 s | 4 |
 | Leechfang | heals the wielder a share of damage dealt | 10% / 15% / 20% | 5 |
@@ -213,7 +213,7 @@ Examples: Thornmother's Kiss (dagger: Venomed + Leechfang, +12 Speed), Lanternhe
 Bellwarden's Maul (Gravebane, Truestriking, Steadfast), Stride of the Long Road (boots: +15 Endurance). Relics: The
 Hungering Edge (sword: +4d6 damage, but every miss or swing at air costs the wielder 3 HP), Crown of the Drowned King
 (+30 Intellect and Personality; −20 Luck, potions don't heal), Shroud of the Last Watch (+20 AC, faster recovery; always
-acts late when turn-based starts), Oathbreaker's Gauntlets (would need a glove slot; to be re-imagined as a ring or helm).
+acts late when turn-based starts), Oathbreaker's Gauntlets (gloves: +Might and attack, but the wearer can't use a shield).
 
 ## 8. Identify, break and repair
 
@@ -266,15 +266,15 @@ Basic is power 1, which is below every difficulty: spend skill points to see the
 
 | Area | Code |
 |---|---|
-| Item data | `ItemDefinition`: `baseTier`, `enchantable`, `fixedEnchantments`, `twoHanded`, `offHandAllowed`, `spellPointBonus`; `ItemType.Cloak`; `EquipSlot` MainHand, OffHand, Ranged, Armor, Helm, Cloak, Boots, Amulet, Ring1, Ring2 |
+| Item data | `ItemDefinition`: `baseTier`, `enchantable`, `fixedEnchantments`, `twoHanded`, `offHandAllowed`, `spellPointBonus`; `ItemType.Cloak`, `ItemType.Gloves`; `EquipSlot` MainHand, OffHand, Ranged, Armor, Helm, Cloak, Boots, Amulet, Ring1, Ring2, Gloves (appended so saved numbers stay valid) |
 | Enchantments | `EnchantmentDefinition` (kind, affix, effect and parameters, scale / band values, allowed items, min TL, weight, price); `EnchantmentRoll` |
 | Damage types | `DamageType`, `Resistances`, `MonsterFamily` (`DamageTypes.cs`); `CombatFormulas.ResistedDamage` |
 | Treasure | `TreasureSettings` on `GameDatabase` (+ `enchantments` list); `MonsterDefinition.treasureLevel`, `family`, `resistances`, `attackDamageType`, `breakChancePercent`; `LootDrop.randomTreasureLevel/randomCategory`; `WorldPickup.treasureLevel/randomSlots` |
 | Items in play | `ItemInstance` (definition + identified, broken, treasure level, rolled enchantments); `ItemRules` (names, level, difficulty, value, text); `LootRules.RollRandomItem` |
-| Characters | `PartyMember`: ten slots holding item instances, `EquipmentBonuses` (cached) feeding attributes, HP, SP, AC, attack, damage, recovery, reaction, resistances, XP, skill ranks; dual wield, two-handed rules; `RollMeleeHit` with riders and banes |
+| Characters | `PartyMember`: eleven slots holding item instances, `EquipmentBonuses` (cached) feeding attributes, HP, SP, AC, attack, damage, recovery, reaction, resistances, XP, skill ranks; dual wield, two-handed rules; `RollMeleeHit` with riders and banes |
 | Party | `PartyManager`: identify/repair with the best Appraisal/Repair, breaking on death and heavy hits, item regeneration |
 | Combat hooks | `PlayerAttack` (riders, banes, life steal, SP on hit, Hindering), `MonsterAI` (monster damage type vs resistances, break chance, Brambleback), `SpellCaster` (spell damage type vs monster resistances) |
-| UI | Inventory screen: ten slots, item names/colours (gold = enchanted, pale = unidentified, red = broken), enchantment lines, attributes and resistances |
+| UI | Inventory screen: eleven slots, item names/colours (gold = enchanted, pale = unidentified, red = broken), enchantment lines, attributes and resistances |
 | Content | `StarterEquipment` (editor): about 90 base items and 45 enchantments; existing items get their tiers once |
 | Save | version 5 (below), with migration from 4 |
 
@@ -284,6 +284,7 @@ Basic is power 1, which is below every difficulty: spend skill points to see the
 (`InventoryItemSave` adds x, y), equipment (`EquippedItemSave` adds the slot name) and pickup contents
 (`PickupSave.items`). Migration 4 → 5: old equipment ids move into MainHand / Armor / OffHand, pickup item ids become
 items, and everything old counts as identified and unbroken. Unknown enchantment ids load with a warning and are dropped.
+Because equipment is saved by slot name, adding the gloves slot needed no new save version.
 
 ### 10.3 Still to do (suggested order)
 
@@ -299,7 +300,7 @@ Answered by Krieger on 16 Dec 2026:
 
 1. **Two-handed weapons** are their own weapon types, not the top tier of one-handed families.
 2. **Slots:** amulet, two rings, helmet, body armor, cloak, one slot per hand (weapon or shield), one ranged slot, boots.
-   No gloves or belt.
+   No belt. A gloves slot was added afterwards (16 Dec 2026).
 3. **Unidentified items** can be equipped, with base stats only.
 4. **Breaking** comes from special attacks, traps, death and large damage.
 5. **Broken equipped items** stay in the slot and do nothing.

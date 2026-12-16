@@ -178,6 +178,25 @@ namespace Fangwood.Tests
             Assert.IsNotNull(m.EquippedItem(EquipSlot.Ring2));
         }
 
+        [Test]
+        public void Gloves_HaveTheirOwnSlot_AndTakeWornEnchantments()
+        {
+            var gloves = Item("item.gloves", ItemType.Gloves, 1, null, 2, 2);
+            gloves.armorClass = 1;
+            Assert.AreEqual(EquipSlot.Gloves, gloves.Slot);
+            Assert.AreEqual(LootCategory.Armor, gloves.Category);
+            Assert.IsTrue((ironbark.allowedOn & gloves.EnchantTarget) != 0, "worn enchantments can roll on gloves");
+            Assert.IsTrue((EnchantTarget.Accessories & EnchantTarget.Gloves) != 0);
+
+            var m = new PartyMember("Aldric", fighter);
+            int ac = m.ArmorClass;
+            Assert.AreEqual(EquipCheck.Ok, m.CheckEquip(new ItemInstance(gloves), EquipSlot.Gloves));
+            Assert.AreEqual(EquipCheck.NotEquippable, m.CheckEquip(new ItemInstance(gloves), EquipSlot.Helm));
+            m.Equip(new ItemInstance(gloves), EquipSlot.Gloves);
+            Assert.AreEqual(ac + 1, m.ArmorClass);
+            CollectionAssert.Contains(PartyMember.Slots, EquipSlot.Gloves);
+        }
+
         // ---------------------------------------------------------------- bonuses
 
         [Test]

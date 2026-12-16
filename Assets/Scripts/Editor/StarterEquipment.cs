@@ -218,6 +218,12 @@ namespace Fangwood.Editor
             Wearable("Ravenfeather Cloak", ItemType.Cloak, null, 4, 3, 380, 2, 3);
             Wearable("Starlit Mantle", ItemType.Cloak, null, 5, 4, 950, 2, 3);
 
+            Wearable("Work Gloves", ItemType.Gloves, null, 1, 1, 15, 2, 2);
+            Wearable("Studded Gloves", ItemType.Gloves, null, 2, 2, 45, 2, 2);
+            Wearable("Mailed Mitts", ItemType.Gloves, null, 3, 3, 130, 2, 2);
+            Wearable("Plated Gauntlets", ItemType.Gloves, null, 4, 4, 380, 2, 2);
+            Wearable("Emberforged Gauntlets", ItemType.Gloves, null, 5, 5, 950, 2, 2);
+
             // Rings and amulets have no stats of their own: they always roll an enchantment.
             Wearable("Copper Band", ItemType.Ring, null, 1, 0, 10, 1, 1);
             Wearable("Silver Ring", ItemType.Ring, null, 2, 0, 30, 1, 1);
@@ -308,7 +314,7 @@ namespace Fangwood.Editor
             Special("Stormbrand", EnchantEffect.ElementalDamage, melee, 4, new[] { 1, 2, 3 }, 2.2f, e => { e.damageType = DamageType.Storm; e.diceSides = 8; });
             Special("Venomed", EnchantEffect.ElementalDamage, melee, 3, new[] { 1, 2, 3 }, 1.8f, e => { e.damageType = DamageType.Poison; e.diceSides = 4; });
             Special("Keen-edged", EnchantEffect.FlatDamage, melee, 3, new[] { 3, 5, 8 }, 1.8f);
-            Special("Truestriking", EnchantEffect.AttackRating, EnchantTarget.Weapons, 3, new[] { 5, 8, 12 }, 1.7f);
+            Special("Truestriking", EnchantEffect.AttackRating, EnchantTarget.Weapons | EnchantTarget.Gloves, 3, new[] { 5, 8, 12 }, 1.7f);
             Special("Wasp-quick", EnchantEffect.FasterRecovery, melee, 4, new[] { 15, 20, 25 }, 2.5f);
             Special("Hindering", EnchantEffect.TargetDelay, melee, 4, new[] { 3, 5, 8 }, 2.2f);
             Special("Leechfang", EnchantEffect.LifeSteal, melee, 5, new[] { 10, 15, 20 }, 3f);

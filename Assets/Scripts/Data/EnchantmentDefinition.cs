@@ -54,11 +54,12 @@ namespace Fangwood.Data
         Boots = 1 << 6,
         Ring = 1 << 7,
         Amulet = 1 << 8,
+        Gloves = 1 << 9,
 
         Weapons = MeleeWeapon | RangedWeapon,
-        Wearables = BodyArmor | Shield | Helm | Cloak | Boots,
+        Wearables = BodyArmor | Shield | Helm | Cloak | Gloves | Boots,
         Jewelry = Ring | Amulet,
-        Accessories = Helm | Cloak | Boots | Ring | Amulet,
+        Accessories = Helm | Cloak | Gloves | Boots | Ring | Amulet,
         Any = Weapons | Wearables | Jewelry,
     }
 

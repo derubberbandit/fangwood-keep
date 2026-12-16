@@ -46,7 +46,7 @@ namespace Fangwood.Party
         public static readonly EquipSlot[] Slots =
         {
             EquipSlot.MainHand, EquipSlot.OffHand, EquipSlot.Ranged, EquipSlot.Armor, EquipSlot.Helm,
-            EquipSlot.Cloak, EquipSlot.Boots, EquipSlot.Amulet, EquipSlot.Ring1, EquipSlot.Ring2,
+            EquipSlot.Cloak, EquipSlot.Gloves, EquipSlot.Boots, EquipSlot.Amulet, EquipSlot.Ring1, EquipSlot.Ring2,
         };
 
         private readonly Dictionary<EquipSlot, ItemInstance> equipment = new Dictionary<EquipSlot, ItemInstance>();
