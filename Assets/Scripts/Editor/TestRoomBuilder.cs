@@ -104,6 +104,7 @@ namespace Fangwood.Editor
             foreach (var item in new[] { longsword, mace, dagger, staff, plate, chain, leather, robes, kite, round, tonic, draught, blade, jerkin, buckler })
                 existingItems[item.name] = item;
             StarterEquipment.Create(skills, existingItems);
+            UniqueTreasures.Create();
 
             var c = new StarterContent
             {
@@ -328,6 +329,7 @@ namespace Fangwood.Editor
                 m.experience = 100;
                 m.goldMin = 18;
                 m.goldMax = 32;
+                UniqueTreasures.BindLantern(m);
                 m.placeholderColor = new Color(0.4f, 0.82f, 1f);
                 m.spriteHeight = 2f;
             }, "A shade bound to the old stones. Its frost bolts strike where you stood.");

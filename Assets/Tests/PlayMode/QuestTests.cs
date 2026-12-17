@@ -1,6 +1,7 @@
 using System.Collections;
 using Fangwood.Core;
 using Fangwood.Data;
+using Fangwood.Items;
 using Fangwood.Monsters;
 using Fangwood.Party;
 using Fangwood.Save;
@@ -29,6 +30,34 @@ namespace Fangwood.Tests
             Assert.IsNotNull(GameInput.Instance.Journal);
             Assert.AreSame(Quest, SaveManager.Instance.database.Get<HuntQuestDefinition>(Quest.Id));
             Assert.IsNotNull(Quest.giverSprite);
+        }
+
+        [UnityTest]
+        public IEnumerator LanternheartSurvivesReloadInTheGravecallerPile()
+        {
+            GameObject.Find("Gravecaller").GetComponent<MonsterHealth>().TakeDamage(1000);
+            yield return null;
+            yield return Reload();
+            var data = SaveManager.Instance.Capture();
+            const string id = "item.lanternheart";
+            Assert.IsTrue(data.world.Has("artifact.found." + id));
+            var all = data.pickups.ConvertAll(p => p.items.Find(i => i.id == id)).FindAll(i => i != null);
+            Assert.AreEqual(1, all.Count);
+            var item = ItemInstance.FromSave(all[0], SaveManager.Instance.database);
+            Assert.IsFalse(item.Identified);
+            Assert.IsFalse(PartyManager.Instance.TryIdentify(item, false));
+            var party = PartyManager.Instance;
+            var member = party.Members[3];
+            member.Equip(item, EquipSlot.Amulet);
+            int before = member.MaxSpellPoints;
+            party.AddGold(40);
+            Assert.IsTrue(TradeRules.Service(party, member, item, false));
+            Assert.AreEqual(before + 25, member.MaxSpellPoints);
+            Assert.AreEqual(1, member.EquipmentBonuses.regenSpellPoints);
+            member.Unequip(EquipSlot.Amulet);
+            Assert.AreEqual(before, member.MaxSpellPoints);
+            party.Members[0].Equip(item, EquipSlot.Amulet);
+            Assert.AreEqual(0, party.Members[0].MaxSpellPoints);
         }
 
         [TearDown]

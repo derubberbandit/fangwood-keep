@@ -39,6 +39,9 @@ namespace Fangwood.Data
     [Serializable]
     public class TreasureSettings
     {
+        [Range(0, 1)] public float uniqueChanceTL5 = 0.05f;
+        [Range(0, 1)] public float uniqueChanceTL6 = 0.10f;
+
         [Tooltip("Treasure levels 1 to 6, in order.")]
         public TreasureLevelRow[] levels =
         {

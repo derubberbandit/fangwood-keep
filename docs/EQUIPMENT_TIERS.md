@@ -203,7 +203,7 @@ Decided: in now. `DamageType` = Physical, Fire, Cold, Storm, Poison, Mind, Shado
 - Party resistances come from equipment. Monsters have `resistances` (Physical included) and an `attackDamageType`.
 - Spells have a `damageType` (Ember Dart and Cinder Burst are Fire). Test Room skeletons resist cold 20 and poison 50.
 
-## 7. Artifacts and relics (not built yet)
+## 7. Artifacts and relics
 
 Both kinds are hand-authored unique items: an `ItemDefinition` with fixed enchantments (magnitudes may exceed the TL tables).
 Decided: **both** routes, random at TL5-6 once per game and hand-placed in quests and lairs. Finding one sets world flag
@@ -212,7 +212,14 @@ Decided: **both** routes, random at TL5-6 once per game and hand-placed in quest
 - **Artifact:** strictly good, can't break, fixed high value, needs Appraisal at Master or a sage to identify.
 - **Relic:** stronger, with an always-on drawback and optional class restriction; identifying reveals the drawback.
 
-Examples: Thornmother's Kiss (dagger: Venomed + Leechfang, +12 Speed), Lanternheart (amulet: +25 SP, +3 Radiant Magic),
+In TestRoom the Gravecaller always drops Lanternheart (+25 maximum SP for casters and 1 SP every 10 game seconds).
+Random item rolls have a 5% chance at TL5 and 10% at TL6 to choose an eligible unique before ordinary gear.
+The current random pool includes Stride of the Long Road (+15 Endurance) and Crown of the Drowned King
+(+30 Intellect and Personality, −20 Luck, blocks potion healing). The crown still allows mana restoration and healing spells.
+Torren charges 40 gold for identification. Party identification requires Master Appraisal with power 16 or better.
+Both kinds sell for half their shown value. Selling an item leaves its claim in place. Saving can reserve a unique in an unopened chest.
+
+Other design sketches and variants: Thornmother's Kiss (dagger: Venomed + Leechfang, +12 Speed), Lanternheart (amulet: +25 SP, +3 Radiant Magic),
 Bellwarden's Maul (Gravebane, Truestriking, Steadfast), Stride of the Long Road (boots: +15 Endurance). Relics: The
 Hungering Edge (sword: +4d6 damage, but every miss or swing at air costs the wielder 3 HP), Crown of the Drowned King
 (+30 Intellect and Personality; −20 Luck, potions don't heal), Shroud of the Last Watch (+20 AC, faster recovery; always
@@ -222,7 +229,7 @@ acts late when turn-based starts), Oathbreaker's Gauntlets (gloves: +Might and a
 
 ### 8.1 Item level
 
-`itemLevel = max(baseTier, treasure level if enchanted)`, +1 with a special enchantment (1-7). Artifacts will be 8.
+`itemLevel = max(baseTier, treasure level if enchanted)`, +1 with a special enchantment (1-7). Artifacts and relics are level 8.
 
 ### 8.2 Identify (Appraisal)
 
@@ -241,7 +248,7 @@ No durability bar. Items break only from (decided):
 - **heavy blows:** a single hit of at least 35% of max HP, 10% chance;
 - **traps:** once trapped chests and doors exist.
 
-The chances are on the PartyManager in the Inspector. Steadfast items (and future artifacts and relics) never break.
+The chances are on the PartyManager in the Inspector. Steadfast items (and artifacts and relics) never break.
 **A broken item stays in its slot and does nothing** (decided): no AC, no enchantments, a broken weapon fights as fists.
 It is shown red and is worth a tenth.
 
@@ -292,7 +299,7 @@ Because equipment is saved by slot name, adding the gloves slot needed no new sa
 
 1. ~~Ranged attacks~~ (done 16 Dec 2026: the ranged slot shoots, weapon specials roll on and count for ranged weapons).
 2. ~~Shops and pricing~~ (first pass complete). Torren uses the best living trader. The party pays rounded-up prices and receives rounded-down proceeds. Equipped items can be serviced but must be unequipped before sale.
-3. Artifacts and relics (once-per-game flag, drawbacks, class restrictions).
+3. More unique items and optional class restrictions.
 4. Traps that break items; potions and scrolls as random loot beyond the two starter potions.
 5. Movement-speed and light enchantments (left out for now), and the decision on failed identify/repair retries.
 

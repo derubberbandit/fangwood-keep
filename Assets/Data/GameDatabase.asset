@@ -139,6 +139,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b40414fd22fbbf140bf32a551d364533, type: 2}
   - {fileID: 11400000, guid: 166b6649cd3e8e84ea8cfdb32c68c1f6, type: 2}
   - {fileID: 11400000, guid: d35d182eb3e36b74dac6b777fc107dc3, type: 2}
+  - {fileID: 11400000, guid: a73927deb7da33f418897ae91ec28cb4, type: 2}
+  - {fileID: 11400000, guid: 2c5506190f7153c41a5c3715d5de1a63, type: 2}
+  - {fileID: 11400000, guid: 509c98b508c4dce41bf97327177f9dcc, type: 2}
   spells:
   - {fileID: 11400000, guid: 280b71444dff45347b86160751252983, type: 2}
   - {fileID: 11400000, guid: d56034625da81824b97d3ac7d9ed6626, type: 2}
@@ -237,6 +240,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b2ea5afd679783f4ea1dd1fd225faeda, type: 2}
   - {fileID: 11400000, guid: e02b1aed5c6731d41b58ef2400df5ca1, type: 2}
   treasure:
+    uniqueChanceTL5: 0.05
+    uniqueChanceTL6: 0.1
     levels:
     - tierWeights: 5000000014000000000000000000000000000000
       enchantChance: 0

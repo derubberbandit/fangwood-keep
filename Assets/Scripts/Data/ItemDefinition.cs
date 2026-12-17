@@ -4,6 +4,7 @@ using UnityEngine;
 namespace Fangwood.Data
 {
     // Values are serialized by number in assets: only ever append.
+    public enum UniqueKind { Ordinary, Artifact, Relic }
     public enum ItemType { Misc, Weapon, Armor, Shield, Helm, Boots, Ring, Amulet, Potion, Scroll, Book, Cloak, Gloves }
 
     /// <summary>Equipment slots on a character.</summary>
@@ -49,6 +50,11 @@ namespace Fangwood.Data
         [Range(0, 5)] public int baseTier;
         [Tooltip("Can carry random enchantments when rolled as loot.")]
         public bool enchantable = true;
+        public UniqueKind uniqueKind;
+        public bool randomUnique;
+        [Min(0)] public int luckPenalty;
+        public bool blocksHealingPotions;
+        public bool IsUnique => uniqueKind != UniqueKind.Ordinary;
         [Tooltip("Enchantments every copy of this item has (named items, later artifacts).")]
         public List<EnchantmentRoll> fixedEnchantments = new List<EnchantmentRoll>();
 

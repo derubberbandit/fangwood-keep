@@ -385,14 +385,14 @@ namespace Fangwood.Party
         // ---------- identify, break, repair ----------
 
         /// <summary>The best Appraisal (identify) or Repair power among living members, and who has it.</summary>
-        public int BestSkillPower(string skillId, out PartyMember who)
+        public int BestSkillPower(string skillId, out PartyMember who, SkillMastery minimum = SkillMastery.None)
         {
             who = null;
             int best = 0;
             foreach (var member in members)
             {
                 if (member.IsDead) continue;
-                int power = member.SkillPowerById(skillId);
+                int power = member.SkillPowerById(skillId, minimum);
                 if (power > best) { best = power; who = member; }
             }
             return best;
@@ -402,7 +402,8 @@ namespace Fangwood.Party
         public bool TryIdentify(ItemInstance item, bool log)
         {
             if (item == null || item.Identified) return false;
-            int power = BestSkillPower(ItemRules.AppraisalSkillId, out var who);
+            int power = BestSkillPower(ItemRules.AppraisalSkillId, out var who,
+                item.Definition.IsUnique ? SkillMastery.Master : SkillMastery.None);
             if (!ItemRules.CanIdentify(item, power)) return false;
             item.Identified = true;
             foreach (var member in members) if (member.IsEquipped(item)) member.EquipmentChanged();

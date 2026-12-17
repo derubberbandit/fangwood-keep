@@ -25,7 +25,7 @@ namespace Fangwood.Party
     }
 
     /// <summary>Why a potion can or can't be drunk.</summary>
-    public enum DrinkCheck { Ok, Dead, NotConsumable, NothingToRestore }
+    public enum DrinkCheck { Ok, Dead, NotConsumable, NothingToRestore, HealingBlocked }
 
     /// <summary>
     /// Runtime state of one party character, built from a CharacterClassDefinition.
@@ -516,11 +516,12 @@ namespace Fangwood.Party
         /// Identify/repair power from a skill found by id (e.g. "skill.appraisal"): rank (plus item ranks) times the
         /// mastery multiplier. 0 if the character lacks the skill.
         /// </summary>
-        public int SkillPowerById(string skillId)
+        public int SkillPowerById(string skillId, SkillMastery minimum = SkillMastery.None)
         {
             foreach (var entry in Skills.Entries)
             {
                 if (entry.Skill == null || entry.Skill.Id != skillId) continue;
+                if (MasteryIn(entry.Skill) < minimum) return 0;
                 return ItemRules.SkillPower(entry.Rank + EquipmentBonuses.SkillRanks(entry.Skill), MasteryIn(entry.Skill));
             }
             return 0;
@@ -558,6 +559,7 @@ namespace Fangwood.Party
             if (item == null || !item.IsConsumable) return DrinkCheck.NotConsumable;
             bool helpsHp = item.restoreHitPoints > 0 && CurrentHitPoints < MaxHitPoints;
             bool helpsSp = item.restoreSpellPoints > 0 && CurrentSpellPoints < MaxSpellPoints;
+            if (helpsHp && !helpsSp && EquipmentBonuses.blocksHealingPotions) return DrinkCheck.HealingBlocked;
             return helpsHp || helpsSp ? DrinkCheck.Ok : DrinkCheck.NothingToRestore;
         }
 
@@ -565,7 +567,7 @@ namespace Fangwood.Party
         public int Drink(ItemDefinition item)
         {
             if (CheckDrink(item) != DrinkCheck.Ok) return -1;
-            int healed = Heal(item.restoreHitPoints);
+            int healed = EquipmentBonuses.blocksHealingPotions ? 0 : Heal(item.restoreHitPoints);
             CurrentSpellPoints = Mathf.Min(MaxSpellPoints, CurrentSpellPoints + item.restoreSpellPoints);
             return healed;
         }

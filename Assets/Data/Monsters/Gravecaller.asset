@@ -46,7 +46,11 @@ MonoBehaviour:
   goldMin: 18
   goldMax: 32
   treasureLevel: 1
-  loot: []
+  loot:
+  - item: {fileID: 11400000, guid: a73927deb7da33f418897ae91ec28cb4, type: 2}
+    chancePercent: 100
+    randomTreasureLevel: 0
+    randomCategory: 0
   sprite: {fileID: 21300000, guid: df00d51204956694f8909628c0e753d9, type: 3}
   stepLeft: {fileID: 21300000, guid: ecdee991bf54bf34a8ead461cc8a4bf0, type: 3}
   stepRight: {fileID: 21300000, guid: 25288d21cc37d3841ae8b8a8a63e9806, type: 3}

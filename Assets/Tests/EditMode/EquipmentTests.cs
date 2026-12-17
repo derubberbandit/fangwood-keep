@@ -110,6 +110,54 @@ namespace Fangwood.Tests
             database.enchantments.AddRange(new[] { oakheart, ironbark, emberbrand, gravebane, appraiserRanks });
         }
 
+        [Test]
+        public void UniqueTreasureRespectsCategoryLevelAndSavedClaims()
+        {
+            helm.uniqueKind = UniqueKind.Artifact;
+            helm.randomUnique = true;
+            helm.value = 3000;
+            var world = new WorldState();
+            ItemInstance Roll(int level, LootCategory category) =>
+                LootRules.RollRandomItem(new FixedRandom(0), database, level, category, world);
+            Assert.AreNotSame(helm, Roll(4, LootCategory.Armor)?.Definition);
+            Assert.AreNotSame(helm, Roll(6, LootCategory.Weapon)?.Definition);
+            var first = Roll(5, LootCategory.Armor);
+            Assert.AreSame(helm, first.Definition);
+            Assert.IsFalse(first.Identified);
+            Assert.IsFalse(ItemRules.CanBreak(first));
+            Assert.AreEqual(8, ItemRules.ItemLevel(first));
+            Assert.AreEqual(0, TradeRules.BuyPrice(first, 0));
+            Assert.AreEqual(375, TradeRules.SellPrice(first, 0));
+            first.Identified = true;
+            Assert.AreEqual(1500, TradeRules.SellPrice(first, 30));
+            world = world.Clone();
+            Assert.IsTrue(world.Has("artifact.found." + helm.Id));
+            Assert.AreNotSame(helm, Roll(6, LootCategory.Any)?.Definition);
+            var monster = Make<MonsterDefinition>();
+            monster.loot.Add(new LootDrop { item = helm, chancePercent = 100 });
+            Assert.IsEmpty(LootRules.Roll(new FixedRandom(0), monster, database, world).items);
+        }
+
+        [Test]
+        public void UnknownRelicAlreadyCostsLuckAndStopsPotionHealing()
+        {
+            var m = new PartyMember("Aldric", fighter);
+            helm.uniqueKind = UniqueKind.Relic;
+            helm.luckPenalty = 20;
+            helm.blocksHealingPotions = true;
+            var relic = new ItemInstance(helm);
+            m.Equip(relic, EquipSlot.Helm);
+            Assert.IsFalse(relic.Identified);
+            Assert.AreEqual(-20, m.EquipmentBonuses.Attribute(AttributeKind.Luck));
+            m.TakeDamage(2);
+            Assert.AreEqual(DrinkCheck.HealingBlocked, m.CheckDrink(potion));
+            Assert.AreEqual(-1, m.Drink(potion));
+            Assert.AreEqual(1, m.Heal(1));
+            m.Unequip(EquipSlot.Helm);
+            Assert.AreEqual(1, m.Drink(potion));
+            Assert.AreEqual(0, m.EquipmentBonuses.Attribute(AttributeKind.Luck));
+        }
+
         [TearDown]
         public void TearDown()
         {

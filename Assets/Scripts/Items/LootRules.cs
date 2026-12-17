@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Fangwood.Combat;
 using Fangwood.Data;
+using Fangwood.Save;
 
 namespace Fangwood.Items
 {
@@ -47,7 +48,7 @@ namespace Fangwood.Items
         }
 
         /// <summary>A monster's drop. Random-item entries need the database (they are skipped without one).</summary>
-        public static LootRoll Roll(IRandomSource random, MonsterDefinition monster, GameDatabase database = null)
+        public static LootRoll Roll(IRandomSource random, MonsterDefinition monster, GameDatabase database = null, WorldState world = null)
         {
             var roll = new LootRoll();
             if (monster == null) return roll;
@@ -59,18 +60,23 @@ namespace Fangwood.Items
                 if (!Passes(random, drop)) continue;
                 if (drop.item != null)
                 {
+                    if (drop.item.IsUnique)
+                    {
+                        if (world == null || world.Has(Flag(drop.item))) continue;
+                        world.SetBool(Flag(drop.item), true);
+                    }
                     roll.items.Add(new ItemInstance(drop.item));
                     continue;
                 }
                 int level = drop.randomTreasureLevel < 0 ? monster.treasureLevel : drop.randomTreasureLevel;
-                var item = RollRandomItem(random, database, level, drop.randomCategory);
+                var item = RollRandomItem(random, database, level, drop.randomCategory, world);
                 if (item != null) roll.items.Add(item);
             }
             return roll;
         }
 
         /// <summary>One random chest slot: gold (from the treasure level's range) or a random item.</summary>
-        public static ItemInstance RollChestSlot(IRandomSource random, GameDatabase database, int treasureLevel, out int gold)
+        public static ItemInstance RollChestSlot(IRandomSource random, GameDatabase database, int treasureLevel, out int gold, WorldState world = null)
         {
             gold = 0;
             var settings = database != null && database.treasure != null ? database.treasure : new TreasureSettings();
@@ -80,22 +86,36 @@ namespace Fangwood.Items
                 gold = RollGold(random, row.goldMin, row.goldMax);
                 return null;
             }
-            return RollRandomItem(random, database, treasureLevel, LootCategory.Any);
+            return RollRandomItem(random, database, treasureLevel, LootCategory.Any, world);
         }
 
         /// <summary>
         /// A random item of a treasure level: category, then base tier by the level's weights, then a base item of
         /// that tier, then enchantments. Enchanted or high-tier items come unidentified. Null if nothing fits.
         /// </summary>
-        public static ItemInstance RollRandomItem(IRandomSource random, GameDatabase database, int treasureLevel, LootCategory category)
+        public static ItemInstance RollRandomItem(IRandomSource random, GameDatabase database, int treasureLevel, LootCategory category, WorldState world = null)
         {
             if (database == null || database.items == null) return null;
             treasureLevel = Math.Max(1, Math.Min(6, treasureLevel));
             var settings = database.treasure ?? new TreasureSettings();
             var row = settings.Row(treasureLevel);
 
+            // Reserve the item at generation, even when saving an unopened chest.
+            if (world != null && treasureLevel >= 5)
+            {
+                float chance = treasureLevel == 5 ? settings.uniqueChanceTL5 : settings.uniqueChanceTL6;
+                var pool = database.items.FindAll(i => i != null && i.IsUnique && i.randomUnique &&
+                    (category == LootCategory.Any || i.Category == category) && !world.Has(Flag(i)));
+                if (pool.Count > 0 && (chance >= 1f || random.Value() < chance))
+                {
+                    var unique = pool[random.Range(0, pool.Count)];
+                    world.SetBool(Flag(unique), true);
+                    return new ItemInstance(unique) { TreasureLevel = treasureLevel };
+                }
+            }
+
             if (category == LootCategory.Any) category = PickCategory(random, database, settings);
-            var candidates = database.items.FindAll(i => i != null && i.baseTier > 0 && i.Category == category);
+            var candidates = database.items.FindAll(i => i != null && !i.IsUnique && i.baseTier > 0 && i.Category == category);
             if (candidates.Count == 0) return null;
 
             var definition = PickBase(random, candidates, row);
@@ -107,11 +127,13 @@ namespace Fangwood.Items
             return item;
         }
 
+        private static string Flag(ItemDefinition item) => "artifact.found." + item.Id;
+
         private static LootCategory PickCategory(IRandomSource random, GameDatabase database, TreasureSettings settings)
         {
             var options = new List<LootCategory>();
             foreach (var c in new[] { LootCategory.Weapon, LootCategory.Armor, LootCategory.Jewelry, LootCategory.Consumable })
-                if (settings.CategoryWeight(c) > 0 && database.items.Exists(i => i != null && i.baseTier > 0 && i.Category == c))
+                if (settings.CategoryWeight(c) > 0 && database.items.Exists(i => i != null && !i.IsUnique && i.baseTier > 0 && i.Category == c))
                     options.Add(c);
             return options.Count == 0 ? LootCategory.Weapon : PickWeighted(random, options, settings.CategoryWeight);
         }

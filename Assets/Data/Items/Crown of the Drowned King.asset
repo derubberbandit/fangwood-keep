@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 861e2da9606449a89f34361a05457fd2, type: 3}
+  m_Name: Crown of the Drowned King
+  m_EditorClassIdentifier: Fangwood::Fangwood.Data.ItemDefinition
+  id: item.crown_of_the_drowned_king
+  displayName: Crown of the Drowned King
+  description: Every cup tastes of salt.
+  icon: {fileID: 0}
+  type: 4
+  value: 12000
+  width: 2
+  height: 2
+  skill: {fileID: 0}
+  baseTier: 0
+  enchantable: 0
+  uniqueKind: 2
+  randomUnique: 1
+  luckPenalty: 20
+  blocksHealingPotions: 1
+  fixedEnchantments:
+  - enchantment: {fileID: 11400000, guid: 12586f8fd2352c345a28e5643f1b9037, type: 2}
+    magnitude: 30
+  - enchantment: {fileID: 11400000, guid: 200034f203ad6374ca8033ff5b347d68, type: 2}
+    magnitude: 30
+  damageDiceCount: 1
+  damageDiceSides: 4
+  damageBonus: 0
+  recoveryMultiplier: 1
+  isRanged: 0
+  twoHanded: 0
+  offHandAllowed: 0
+  armorClass: 0
+  spellPointBonus: 0
+  restoreHitPoints: 0
+  restoreSpellPoints: 0

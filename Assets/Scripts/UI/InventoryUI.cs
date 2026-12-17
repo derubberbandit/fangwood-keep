@@ -318,7 +318,9 @@ namespace Fangwood.UI
             if (item.armorClass > 0) lines.Add($"Armor Class +{item.armorClass}");
             if (item.spellPointBonus > 0) lines.Add($"Spell points +{item.spellPointBonus}");
             foreach (var line in ItemRules.EnchantmentLines(instance)) lines.Add($"<color=#ffe080>{line}</color>");
-            if (!instance.Identified)
+            if (!instance.Identified && item.IsUnique)
+                lines.Add("<color=#b0b0d0>Unknown magic. Seek Torren or a Master of Appraisal (power 16).</color>");
+            else if (!instance.Identified)
                 lines.Add($"<color=#b0b0d0>Unidentified: works with its base stats only. Needs Appraisal power {ItemRules.IdentifyDifficulty(instance)}.</color>");
             if (instance.Broken)
                 lines.Add($"<color=#b0b0d0>Needs Repair power {ItemRules.RepairDifficulty(instance)}.</color>");
@@ -330,7 +332,7 @@ namespace Fangwood.UI
                 lines.Add($"Skill: {item.skill.DisplayName}" + (m == null ? "" : rank > 0 ? $" ({m.Name}: rank {rank})" : $" (<color=#f07055>{m.Name} lacks it</color>)"));
             }
             lines.Add($"<size=13>Size {item.width}x{item.height}, worth {ItemRules.KnownValue(instance)} gold</size>");
-            if (!string.IsNullOrEmpty(item.Description)) lines.Add($"<i>{item.Description}</i>");
+            if ((!item.IsUnique || instance.Identified) && !string.IsNullOrEmpty(item.Description)) lines.Add($"<i>{item.Description}</i>");
             return string.Join("\n", lines);
         }
 
@@ -572,6 +574,7 @@ namespace Fangwood.UI
         {
             switch (check)
             {
+                case DrinkCheck.HealingBlocked: return $"Something {m.Name} wears prevents potion healing.";
                 case DrinkCheck.Dead: return $"{m.Name} is beyond the help of potions.";
                 case DrinkCheck.NothingToRestore: return $"{m.Name} doesn't need that now.";
                 default: return "That can't be drunk.";

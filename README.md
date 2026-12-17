@@ -16,7 +16,7 @@ Use the arrow keys to move and turn. Click a monster to target it, hold **A** to
 
 Press **I** for inventory, **K** for skills, **C** for the spellbook, **S** to quick-cast, and **E** to use the object named in the prompt. Left-clicking a nearby object also works.
 
-Press **J** for the party journal. Talk to Edda, the bellkeeper marked in green near the west store, to begin **A Bell for the Lost**. Look for the Gravecaller in the northwest. Keep moving when it casts.
+Press **J** for the party journal. Talk to Edda, the bellkeeper marked in green near the west store, to begin **A Bell for the Lost**. Look for the Gravecaller in the northwest. Keep moving when it casts. Loot the unidentified amulet after the fight and pay Torren 40 gold to identify it. Try it on Maren or Oriel.
 
 Torren, marked in violet outside the east vault, sells supplies, identifies items and repairs broken gear. Select a party member to trade from their pack. Maren can learn Trading from him for 25 gold.
 

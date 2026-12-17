@@ -33,6 +33,7 @@ namespace Fangwood.Items
         public static int ItemLevel(ItemInstance item)
         {
             if (item == null || item.Definition == null) return 1;
+            if (item.Definition.IsUnique) return 8;
             int level = System.Math.Max(1, item.Definition.baseTier);
             bool special = false, enchanted = false;
             foreach (var e in item.AllEnchantments)
@@ -52,7 +53,7 @@ namespace Fangwood.Items
         public static bool CanRepair(ItemInstance item, int power) => item != null && power >= RepairDifficulty(item);
 
         public static bool CanBreak(ItemInstance item) =>
-            item != null && item.Definition != null && !item.Broken && !item.HasEnchantment(EnchantEffect.Unbreakable);
+            item != null && item.Definition != null && !item.Definition.IsUnique && !item.Broken && !item.HasEnchantment(EnchantEffect.Unbreakable);
 
         /// <summary>"[special prefix] Base name [standard suffix]"; unidentified items show only their kind.</summary>
         public static string Name(ItemInstance item)
@@ -80,6 +81,7 @@ namespace Fangwood.Items
         public static int Value(ItemInstance item)
         {
             if (item == null || item.Definition == null) return 0;
+            if (item.Definition.IsUnique) return System.Math.Max(0, item.Definition.value);
             double value = System.Math.Max(0, item.Definition.value);
             double multiplier = 1.0;
             foreach (var e in item.AllEnchantments)
@@ -138,6 +140,10 @@ namespace Fangwood.Items
             var lines = new List<string>();
             if (item == null || !item.Identified) return lines;
             foreach (var e in item.AllEnchantments) lines.Add(Describe(e));
+            var d = item.Definition;
+            if (d.IsUnique) lines.Add($"{d.uniqueKind} • Unbreakable");
+            if (d.luckPenalty > 0) lines.Add($"−{d.luckPenalty} Luck");
+            if (d.blocksHealingPotions) lines.Add("Potions cannot restore HP");
             return lines;
         }
     }

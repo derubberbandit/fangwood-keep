@@ -61,7 +61,7 @@ namespace Fangwood.Items
 
         private void OnMonsterDied(MonsterHealth monster)
         {
-            var roll = LootRules.Roll(GameRandom.Source, monster.definition, Database);
+            var roll = LootRules.Roll(GameRandom.Source, monster.definition, Database, SaveManager.Instance?.World);
             if (roll.IsEmpty) return;
             SpawnPile(GroundPoint(monster.transform.position), roll.gold, roll.items);
         }
@@ -132,7 +132,7 @@ namespace Fangwood.Items
             pickup.Rolled = true;
             for (int i = 0; i < pickup.randomSlots; i++)
             {
-                var item = LootRules.RollChestSlot(GameRandom.Source, Database, pickup.treasureLevel, out int gold);
+                var item = LootRules.RollChestSlot(GameRandom.Source, Database, pickup.treasureLevel, out int gold, SaveManager.Instance?.World);
                 pickup.gold += gold;
                 if (item != null) pickup.Contents.Add(item);
             }

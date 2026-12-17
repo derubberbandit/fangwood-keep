@@ -141,7 +141,6 @@ namespace Fangwood.Save
             {
                 savedAtUtc = DateTime.UtcNow.ToString("o"),
                 sceneName = gameObject.scene.name,
-                world = world.Clone(),
             };
 
             var party = PartyManager.Instance;
@@ -166,6 +165,7 @@ namespace Fangwood.Save
 
             CaptureMonsters(data.monsters);
             if (LootManager.Instance != null) LootManager.Instance.Capture(data.pickups);
+            data.world = world.Clone(); // Capturing unopened chests may reserve unique treasure.
             return data;
         }
 

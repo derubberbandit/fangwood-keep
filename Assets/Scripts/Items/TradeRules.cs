@@ -12,12 +12,14 @@ namespace Fangwood.Items
 
         public static int BuyPrice(ItemInstance item, int power)
         {
+            if (item?.Definition != null && item.Definition.IsUnique) return 0;
             long percent = 150 - 2 * Math.Min(25, Math.Max(0, power));
             return (int)Math.Min(int.MaxValue, (ItemRules.Value(item) * percent + 99) / 100);
         }
 
         public static int SellPrice(ItemInstance item, int power)
         {
+            if (item?.Definition != null && item.Definition.IsUnique) return ItemRules.KnownValue(item) / 2;
             long percent = 30 + Math.Min(30, Math.Max(0, power));
             return (int)(ItemRules.KnownValue(item) * percent / 100);
         }

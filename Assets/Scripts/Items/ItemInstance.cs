@@ -26,7 +26,7 @@ namespace Fangwood.Items
         /// <summary>Enchantments rolled on this copy. The definition's fixed enchantments come on top.</summary>
         public List<EnchantmentRoll> Enchantments { get; } = new List<EnchantmentRoll>();
 
-        public ItemInstance(ItemDefinition definition) { Definition = definition; }
+        public ItemInstance(ItemDefinition definition) { Definition = definition; Identified = definition == null || !definition.IsUnique; }
 
         public int Width => Definition != null ? System.Math.Max(1, Definition.width) : 1;
         public int Height => Definition != null ? System.Math.Max(1, Definition.height) : 1;

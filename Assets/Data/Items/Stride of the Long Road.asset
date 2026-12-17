@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 861e2da9606449a89f34361a05457fd2, type: 3}
+  m_Name: Stride of the Long Road
+  m_EditorClassIdentifier: Fangwood::Fangwood.Data.ItemDefinition
+  id: item.stride_of_the_long_road
+  displayName: Stride of the Long Road
+  description: The soles still bear the dust of a kingdom lost beneath the sea.
+  icon: {fileID: 0}
+  type: 5
+  value: 7500
+  width: 2
+  height: 2
+  skill: {fileID: 0}
+  baseTier: 0
+  enchantable: 0
+  uniqueKind: 1
+  randomUnique: 1
+  luckPenalty: 0
+  blocksHealingPotions: 0
+  fixedEnchantments:
+  - enchantment: {fileID: 11400000, guid: 6c8c766f0a312ee4fbf4efd9a1ad4810, type: 2}
+    magnitude: 15
+  damageDiceCount: 1
+  damageDiceSides: 4
+  damageBonus: 0
+  recoveryMultiplier: 1
+  isRanged: 0
+  twoHanded: 0
+  offHandAllowed: 0
+  armorClass: 0
+  spellPointBonus: 0
+  restoreHitPoints: 0
+  restoreSpellPoints: 0

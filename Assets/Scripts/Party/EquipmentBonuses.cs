@@ -61,6 +61,7 @@ namespace Fangwood.Party
         public int thornsDice;
         public int thornsSides = 4;
 
+        public bool blocksHealingPotions;
         public int Attribute(AttributeKind kind) => attributes[(int)kind];
 
         public int SkillRanks(SkillDefinition skill) =>
@@ -87,6 +88,9 @@ namespace Fangwood.Party
                 if (item == null || item.Definition == null || item.Broken) continue;
                 b.armorClass += item.Definition.armorClass;
                 b.spellPoints += item.Definition.spellPointBonus;
+                // A relic's cost applies even when its powers are dormant.
+                b.attributes[(int)AttributeKind.Luck] -= item.Definition.luckPenalty;
+                b.blocksHealingPotions |= item.Definition.blocksHealingPotions;
                 if (!item.Identified) continue;
                 WeaponEffects weapon = null;
                 if (item.Definition.IsWeapon)
