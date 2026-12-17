@@ -18,6 +18,8 @@ Press **I** for inventory, **K** for skills, **C** for the spellbook, **S** to q
 
 Press **J** for the party journal. Talk to Edda, the bellkeeper marked in green near the west store, to begin **A Bell for the Lost**. Look for the Gravecaller in the northwest. Keep moving when it casts.
 
+Torren, marked in violet outside the east vault, sells supplies, identifies items and repairs broken gear. Select a party member to trade from their pack. Maren can learn Trading from him for 25 gold.
+
 From spawn, face the oak door on the left to open the store. Use the brass lever beside the iron gate on the right to enter the vault. A second lever inside operates the same gate. Blue minimap dots mark closed doors.
 
 All art, audio and text in this project are original or properly licensed.

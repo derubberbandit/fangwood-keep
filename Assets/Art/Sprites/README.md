@@ -1,6 +1,6 @@
 # Sprites
 
-Original sprites for Fangwood Keep. Edda is an original bellkeeper sprite used in the yard and her dialogue.
+Original sprites for Fangwood Keep. Edda and Torren are original character sprites used in the yard and their respective menus.
 
 Loot.png is a 7 by 4 sheet of original 32-pixel icons. LootArt maps the tiles to equipment families, potions, treasure and miscellaneous items. A dedicated sprite assigned on an item overrides the shared artwork.
 

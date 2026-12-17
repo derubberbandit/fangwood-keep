@@ -130,7 +130,10 @@ namespace Fangwood.Editor
             Utility("Appraisal", "Telling what an unknown item is and what it is worth.");
             Utility("Monster Lore", "Knowing a creature's strengths and weaknesses at a glance.");
             Utility("Repair", "Mending broken weapons and armor.");
-            Utility("Trading", "Better prices from merchants.");
+            Add("Trading", SkillCategory.Misc, SkillAppliesWhen.Never, "Better prices from merchants.",
+                T("Each rank adds 1 power. Each point cuts the buy rate by 2 percentage points and raises the sell rate by 1."),
+                T("Each rank adds 2 power."), T("Each rank adds 3 power."),
+                T("Best rates. Buy at full value and sell at 60% of known value."));
             Utility("Thievery", "Taking what isn't offered without being caught.");
             Utility("Alchemy", "Brewing potions from reagents.");
 

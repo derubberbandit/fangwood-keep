@@ -443,6 +443,16 @@ namespace Fangwood.Party
             return broken;
         }
 
+        public bool OwnsMember(PartyMember member) => member != null && members.Contains(member);
+
+        public bool TrySpendGold(int amount)
+        {
+            if (amount <= 0 || amount > gold) return false;
+            gold -= amount;
+            GoldChanged?.Invoke(gold);
+            return true;
+        }
+
         public void AddGold(int amount)
         {
             if (amount <= 0) return;

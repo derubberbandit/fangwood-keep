@@ -302,7 +302,7 @@ namespace Fangwood.UI
             inspectText.text = item == null ? "<color=#99948c>Hover over an item to inspect it.</color>" : Describe(item, Member);
         }
 
-        private static string Describe(ItemInstance instance, PartyMember m)
+        internal static string Describe(ItemInstance instance, PartyMember m)
         {
             var item = instance.Definition;
             string kind = item.type == ItemType.Weapon && item.twoHanded ? "Two-handed weapon" : item.type.ToString();

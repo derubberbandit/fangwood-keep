@@ -11,7 +11,7 @@ enchantment or artifact name comes from another game.
 
 - Loot gets visibly better deeper in, without a level-scaled "everything is +1" treadmill.
 - A plain base item is recognizable at a glance ("a Felling Axe, that's good"); enchantments sit on top.
-- Utility skills get a job: **Appraisal** identifies, **Repair** mends, **Trading** will set prices.
+- Utility skills get a job: **Appraisal** identifies, **Repair** mends, **Trading** sets prices.
 - Every rolled item is a *record* (base + rolled properties) saved as rolled. Re-tuning tables never changes owned items.
 - Old-school readability: small numbers, shown plainly, few kinds of property.
 
@@ -247,8 +247,7 @@ It is shown red and is worth a tenth.
 
 ### 8.4 Repair
 
-Same power/difficulty rule using the **Repair** skill, automatic when the inventory opens. Smiths (repair for 20% of value)
-come with shops.
+Same power/difficulty rule using the **Repair** skill, automatic when the inventory opens. Torren repairs gear for 20% of full value, rounded up. Identification costs 5 gold per item level.
 
 In the Test Room, the Rogue now starts with Appraisal 1 and the Fighter with Repair 1 so the rules can be tried. Rank 1 at
 Basic is power 1, which is below every difficulty: spend skill points to see them work (rank 4 at Expert is power 8).
@@ -260,7 +259,7 @@ Basic is power 1, which is below every difficulty: spend skill points to see the
   multipliers: ×1.5 (Steadfast) to ×3 (Leechfang). Example: Felling Axe (250) of the Oakheart +8 (+200) = 450; as an
   Emberbrand Felling Axe of the Oakheart, ×2 = 900.
 - Shown value: a quarter of base unidentified, a tenth when broken.
-- **Shops (later):** buy at value × (1.5 − Trading power × 0.02, floor 1.0); sell at value × (0.3 + Trading power × 0.01,
+- **Shops** buy at value × (1.5 − Trading power × 0.02, floor 1.0); sell at value × (0.3 + Trading power × 0.01,
   cap 0.6). Artifacts sell for 50% and are never sold by merchants.
 
 ## 10. Data model, save format and build status
@@ -292,7 +291,7 @@ Because equipment is saved by slot name, adding the gloves slot needed no new sa
 ### 10.3 Still to do (suggested order)
 
 1. ~~Ranged attacks~~ (done 16 Dec 2026: the ranged slot shoots, weapon specials roll on and count for ranged weapons).
-2. Shops and pricing with Trading, merchant identify and smith repair.
+2. ~~Shops and pricing~~ (first pass complete). Torren uses the best living trader. The party pays rounded-up prices and receives rounded-down proceeds. Equipped items can be serviced but must be unequipped before sale.
 3. Artifacts and relics (once-per-game flag, drawbacks, class restrictions).
 4. Traps that break items; potions and scrolls as random loot beyond the two starter potions.
 5. Movement-speed and light enchantments (left out for now), and the decision on failed identify/repair retries.

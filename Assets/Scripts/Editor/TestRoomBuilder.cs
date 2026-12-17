@@ -494,6 +494,7 @@ namespace Fangwood.Editor
             TestRoomDoors.Build(level.transform, party.transform, pickups.transform);
             TestRoomQuest.Build(systems, level.transform, content.bellQuest);
             TestRoomLighting.Build(level.transform);
+            TestRoomShop.Build(systems, level.transform, content.database);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);

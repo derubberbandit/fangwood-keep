@@ -564,6 +564,9 @@ Later: learning new skills and masteries from trainers, spell scrolls/books, mor
 ### Inventory and loot (done, first version)
 Per-member 14x9 grid backpacks (items take width x height cells), weapon/armor/shield slots that feed the existing formulas (equipping needs the item's skill), shared party gold, monster loot tables (`MonsterDefinition.goldMin/goldMax/loot`) dropped as a pile on death instead of gold going straight to the purse, placed pickups, potions (Redroot Tonic heals, Mossglass Draught restores SP), hover inspect, save v4 (backpack cells, pickups). Later: ring/amulet/helm/boot slots, two-handed weapons, a ranged slot, shops (item `value`), identify/unidentified items, dragging potions onto portraits, whether drinking in combat should cost recovery.
 
+### Quartermaster
+Torren stands east of the gate. The violet minimap dot marks him. ShopUI offers unlimited starter supplies, sales from the selected backpack, paid identification and repairs. No buyback yet. Maren can learn Trading from Torren for 25 gold, then spend skill points on it. Inventory, gold and trained skills use the existing save format.
+
 ### First quest
 Edda offers A Bell for the Lost. HuntQuestDefinition links a named monster's SaveableId to dialogue and a one-time reward. The journal (J) is read-only. Acceptance and payment flags live in WorldState, and the kill is read from SaveManager, so an early kill still counts. Green minimap dots identify quest givers.
 
