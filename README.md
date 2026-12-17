@@ -14,6 +14,8 @@ An original first-person party RPG in Unity, inspired by the feel of classic par
 
 For a standalone build, save scene edits and choose **Fangwood > Build Windows Player** with Windows Build Support installed. This builds the enabled scenes into `Builds/Windows`. Keep `Fangwood Keep.exe` together with its data folder, runtime folders and DLLs.
 
+Press **Esc** while exploring to pause, save, load or quit. From another menu, **Esc** closes that menu first. The pause menu confirms overwrites and loads. Keyboard save and load shortcuts still act immediately.
+
 Use the arrow keys to move and turn. Click a monster to target it, hold **A** to attack, and press **Enter** to toggle turn-based combat. **Space** waits a turn. Press **P** to inspect the active character or right-click a party portrait. Use the character tabs to compare members and hover over stats for details. Press **Esc** to close.
 
 Press **I** for inventory, **K** for skills, **C** for the spellbook, **S** to quick-cast, and **E** to use the object named in the prompt. Left-clicking a nearby object also works.
