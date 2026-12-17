@@ -120,7 +120,7 @@ Ported from the prototype (Atom "party and combat core", 2026-12-15) and reorgan
 - The HUD threat gem reads MonsterAI.AssessThreat without altering provocation. Green is clear, amber means pursuit, red means a hostile is in attack range.
 - Tests: `Assets/Tests/EditMode` (timeline invariants, formulas, party/XP/save round trip).
 
-Not yet ported from the prototype: directional sprite animation, torches/villagers/house screens.
+Not yet ported from the prototype: directional sprite animation, more villagers and house screens.
 
 ## Planned early
 
@@ -153,6 +153,7 @@ Current visual preference:
 - Page Up/Page Down: vertical look
 - Insert: recenter vertical look
 - S: cast the active member's quick spell (TB: the member whose turn it is)
+- J opens the party journal. Use E or click near Edda to accept and turn in her hunt. Torches toggle independently and persist by SaveableId.
 - P or right-click a HUD portrait opens CharacterSheetUI. Its member tabs are for inspection only. P or Esc closes the sheet.
 - C: spellbook (cast, or set the quick spell); K: skills screen (spend skill points); I: inventory; Esc closes any of them. Menus pause Real Time.
 - E or left-click uses a nearby door, switch or pickup through WorldInteraction. The HUD shows the E target. TestRoomDoors builds both side rooms.

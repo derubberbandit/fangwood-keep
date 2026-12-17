@@ -491,6 +491,7 @@ namespace Fangwood.Editor
             hoard.randomSlots = 3;
             TestRoomDoors.Build(level.transform, party.transform, pickups.transform);
             TestRoomQuest.Build(systems, level.transform, content.bellQuest);
+            TestRoomLighting.Build(level.transform);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
