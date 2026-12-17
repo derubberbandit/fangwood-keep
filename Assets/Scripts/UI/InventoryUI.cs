@@ -70,6 +70,8 @@ namespace Fangwood.UI
             ShowInspect(held);
 
             BuildGrid(m);
+            UiKit.Label(Content, "<color=#ffe080>+  Enchanted</color>      <color=#b0b0e0>?  Unidentified</color>      <color=#ff9670>!  Broken</color>",
+                new Vector2(GridOrigin.x, -494), new Vector2(550, 24), 15);
 
             UiKit.Label(Content, message ?? "", new Vector2(GridOrigin.x, GridOrigin.y - m.Inventory.Rows * Cell - 10),
                 new Vector2(m.Inventory.Columns * Cell, 48), 15, UiKit.Warning, TextAnchor.UpperLeft);
@@ -204,24 +206,46 @@ namespace Fangwood.UI
             }
         }
 
-        /// <summary>A coloured block with the item's icon (if any) and name. Broken items are red, enchanted ones gold-lettered.</summary>
+        /// <summary>Compact items use a condition badge. Hover always exposes the full name and stats.</summary>
         private static Image ItemFace(RectTransform parent, ItemInstance item, Vector2 position, Vector2 size)
         {
             var definition = item.Definition;
-            var face = UiKit.Image(parent, item.Name, item.Broken ? new Color(0.55f, 0.08f, 0.08f) : ColorFor(definition));
+            bool magic = item.Identified && (item.Enchantments.Count > 0 || definition.fixedEnchantments?.Count > 0);
+            var border = item.Broken ? UiKit.Warning : !item.Identified ? new Color(0.65f, 0.68f, 0.9f) :
+                magic ? UiKit.Gold : ColorFor(definition);
+            var face = UiKit.Image(parent, item.Name, item.Broken ? new Color(0.3f, 0.07f, 0.06f) : new Color(0.11f, 0.1f, 0.09f));
             UiKit.TopLeft(face.rectTransform, position, size);
-            if (definition.Icon != null)
+            UiBits.Outline(face.rectTransform, border, 1f);
+
+            var sprite = LootManager.Instance != null ? LootManager.Instance.Art.ForItem(definition) : definition.Icon;
+            bool caption = size.x >= 68 && size.y >= 72;
+            if (sprite != null)
             {
                 var icon = UiKit.Image(face.rectTransform, "Icon", item.Broken ? new Color(1f, 0.5f, 0.5f) : Color.white);
-                icon.sprite = definition.Icon;
+                icon.sprite = sprite;
                 icon.preserveAspect = true;
-                UiKit.Stretch(icon.rectTransform);
+                var rt = icon.rectTransform;
+                rt.anchorMin = rt.anchorMax = rt.pivot = Vector2.one * 0.5f;
+                rt.anchoredPosition = new Vector2(0, caption ? 13 : 0);
+                rt.sizeDelta = new Vector2(size.x - 6, size.y - (caption ? 32 : 6));
             }
-            bool magic = item.Identified && item.Enchantments.Count > 0;
-            string text = item.Name + (item.Broken ? "\n(broken)" : "");
-            var label = UiKit.Label(face.rectTransform, text, new Vector2(2, -2), new Vector2(size.x - 4, size.y - 4), 11,
-                magic ? UiKit.Gold : item.Identified ? Color.white : new Color(0.75f, 0.75f, 0.85f), TextAnchor.UpperCenter);
-            label.verticalOverflow = VerticalWrapMode.Truncate;
+            if (caption || sprite == null)
+            {
+                float height = sprite == null ? size.y : 28;
+                var label = UiKit.Label(face.rectTransform, item.Name, new Vector2(2, height - size.y),
+                    new Vector2(size.x - 4, height), 12, magic ? UiKit.Gold : Color.white, TextAnchor.MiddleCenter);
+                label.resizeTextForBestFit = true;
+                label.resizeTextMinSize = 9;
+                label.resizeTextMaxSize = 12;
+                label.verticalOverflow = VerticalWrapMode.Truncate;
+            }
+            if (item.Broken || !item.Identified || magic)
+            {
+                var badge = UiKit.Image(face.rectTransform, "Condition", new Color(0.06f, 0.04f, 0.04f, 0.94f));
+                UiKit.TopLeft(badge.rectTransform, new Vector2(size.x - 16, -1), new Vector2(15, 16));
+                UiKit.Label(badge.rectTransform, item.Broken ? "!" : !item.Identified ? "?" : "+",
+                    Vector2.zero, badge.rectTransform.sizeDelta, 15, border, TextAnchor.MiddleCenter);
+            }
             return face;
         }
 

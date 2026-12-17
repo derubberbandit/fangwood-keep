@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c1e4fa280d68472185e6536ea4039922, type: 3}
   m_Name: GameDatabase
   m_EditorClassIdentifier: Fangwood::Fangwood.Data.GameDatabase
+  lootAtlas: {fileID: 2800000, guid: 070fdd48648c46bf93cfd46fb230016d, type: 3}
   classes:
   - {fileID: 11400000, guid: e9334214c49d7e348bf1399f561a3b19, type: 2}
   - {fileID: 11400000, guid: 535e90212f1285c4c9fcb45293119379, type: 2}

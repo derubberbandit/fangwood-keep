@@ -159,6 +159,8 @@ namespace Fangwood.Editor
             FillStartingRanged(c.rogue, StarterEquipment.Find("Shortbow"));
 
             var database = LoadOrCreate<GameDatabase>($"{DataRoot}/GameDatabase.asset", "GameDatabase", null);
+            if (database.lootAtlas == null)
+                database.lootAtlas = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Sprites/Loot.png");
             database.classes = FindAll<CharacterClassDefinition>();
             database.items = FindAll<ItemDefinition>();
             database.spells = FindAll<SpellDefinition>();

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Fangwood.Data;
 using Fangwood.World;
+using Fangwood.Monsters;
 using UnityEngine;
 
 namespace Fangwood.Items
@@ -8,7 +9,7 @@ namespace Fangwood.Items
     /// <summary>
     /// Something on the ground the party can take: gold and/or items. Used both for pickups placed in a scene
     /// (give them a SaveableId) and for loot piles monsters drop (spawned by LootManager).
-    /// With no renderer of its own it makes a placeholder: a small box, gold-coloured for coin-only piles.
+    /// Objects without a custom renderer get an illustrated billboard and a matching click target.
     /// Its collider is a trigger, so it never blocks movement, attacks or line of sight.
     /// A placed pickup can also hold random items of a treasure level (a chest); LootManager rolls them once, and
     /// from then on they are saved like any other contents.
@@ -17,7 +18,8 @@ namespace Fangwood.Items
     {
         public override float Range => LootManager.Instance != null ? LootManager.Instance.pickupRange : 3f;
         public override Vector3 UsePoint => transform.position + Vector3.up * 0.15f;
-        public override string Prompt => HasUnrolledSlots ? "Search treasure" :
+        public bool IsChest => treasureLevel > 0 && randomSlots > 0;
+        public override string Prompt => IsChest ? "Search treasure" :
             Contents.Count == 1 && gold == 0 ? "Take " + Contents[0].Name :
             Contents.Count == 0 ? $"Take {gold} gold" : "Take loot";
         public override void Use()
@@ -46,7 +48,7 @@ namespace Fangwood.Items
         /// <summary>True once the random slots have been rolled (or the contents came from a save).</summary>
         public bool Rolled { get; set; }
 
-        public bool HasUnrolledSlots => !Rolled && treasureLevel > 0 && randomSlots > 0;
+        public bool HasUnrolledSlots => !Rolled && IsChest;
 
         /// <summary>The real items here. Starts as copies of <see cref="items"/>.</summary>
         public List<ItemInstance> Contents
@@ -81,30 +83,45 @@ namespace Fangwood.Items
         private void OnEnable() => all.Add(this);
         private void OnDisable() => all.Remove(this);
 
+        private SpriteRenderer illustration;
+        private BoxCollider clickTarget;
+
         private void Start()
         {
-            if (GetComponentInChildren<Renderer>() == null) BuildPlaceholder();
+            if (GetComponentInChildren<Renderer>() == null)
+            {
+                var art = new GameObject("Loot", typeof(SpriteRenderer), typeof(BillboardSprite));
+                art.transform.SetParent(transform, false);
+                illustration = art.GetComponent<SpriteRenderer>();
+                clickTarget = gameObject.AddComponent<BoxCollider>();
+                RefreshArt();
+                if (illustration.sprite == null)
+                {
+                    // Small test scenes can omit the database. Keep their pickups visible and usable.
+                    var marker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    marker.transform.SetParent(transform, false);
+                    marker.transform.localScale = Vector3.one * 0.35f;
+                    marker.transform.localPosition = Vector3.up * 0.18f;
+                    Destroy(marker.GetComponent<Collider>());
+                    clickTarget.size = Vector3.one * 0.65f;
+                    clickTarget.center = Vector3.up * 0.2f;
+                }
+            }
             foreach (var c in GetComponentsInChildren<Collider>()) c.isTrigger = true;
         }
 
-        private void BuildPlaceholder()
+        public void RefreshArt()
         {
-            bool coinsOnly = Contents.Count == 0 && !HasUnrolledSlots;
-            var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            box.name = "Placeholder";
-            box.transform.SetParent(transform, false);
-            box.transform.localScale = coinsOnly ? new Vector3(0.3f, 0.12f, 0.3f) : new Vector3(0.45f, 0.3f, 0.35f);
-            box.transform.localPosition = new Vector3(0f, box.transform.localScale.y / 2f, 0f);
-            box.transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-            var renderer = box.GetComponent<Renderer>();
-            var block = new MaterialPropertyBlock();
-            var color = coinsOnly ? new Color(0.95f, 0.78f, 0.25f) : new Color(0.55f, 0.38f, 0.2f);
-            block.SetColor("_BaseColor", color);
-            block.SetColor("_Color", color);
-            renderer.SetPropertyBlock(block);
-            // Bigger trigger than the box, so it is easy to click.
-            var col = box.GetComponent<BoxCollider>();
-            col.size = new Vector3(1.6f, 2.5f, 1.6f);
+            if (illustration == null || LootManager.Instance == null) return;
+            var sprite = LootManager.Instance.Art.ForPickup(this);
+            if (sprite == null) return;
+            illustration.sprite = sprite;
+            float size = IsChest ? 1f : Contents.Count == 0 ? 0.43f : 0.62f;
+            float scale = size / Mathf.Max(sprite.bounds.size.x, sprite.bounds.size.y);
+            illustration.transform.localScale = Vector3.one * scale;
+            illustration.transform.localPosition = Vector3.up * (-sprite.bounds.min.y * scale);
+            clickTarget.size = new Vector3(size + 0.12f, size + 0.12f, size);
+            clickTarget.center = Vector3.up * (size * 0.5f);
         }
     }
 }

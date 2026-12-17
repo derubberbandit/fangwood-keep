@@ -10,6 +10,8 @@ namespace Fangwood.Data
     [CreateAssetMenu(menuName = "Fangwood/Game Database", fileName = "GameDatabase")]
     public class GameDatabase : ScriptableObject
     {
+        [Tooltip("Seven columns by four rows of 32 px inventory and pickup sprites.")]
+        public Texture2D lootAtlas;
         public List<CharacterClassDefinition> classes = new List<CharacterClassDefinition>();
         public List<ItemDefinition> items = new List<ItemDefinition>();
         public List<SpellDefinition> spells = new List<SpellDefinition>();

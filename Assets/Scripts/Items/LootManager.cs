@@ -25,6 +25,9 @@ namespace Fangwood.Items
         [Tooltip("Content for random loot. Empty = the SaveManager's database.")]
         public GameDatabase database;
 
+        private LootArt art;
+        public LootArt Art => art ?? (art = new LootArt(Database != null ? Database.lootAtlas : null));
+
         private GameDatabase Database => database != null ? database : SaveManager.Instance != null ? SaveManager.Instance.database : null;
 
         /// <summary>Pickups placed in the scene, by save id. A null value means it has been emptied/taken.</summary>
@@ -48,7 +51,11 @@ namespace Fangwood.Items
             }
         }
 
-        private void OnDestroy() { if (Instance == this) Instance = null; }
+        private void OnDestroy()
+        {
+            art?.Release();
+            if (Instance == this) Instance = null;
+        }
         private void OnEnable() => MonsterHealth.AnyDied += OnMonsterDied;
         private void OnDisable() => MonsterHealth.AnyDied -= OnMonsterDied;
 
@@ -93,6 +100,7 @@ namespace Fangwood.Items
             contents.RemoveAll(i => i == null);
 
             if (pickup.IsEmpty) Remove(pickup);
+            else pickup.RefreshArt();
         }
 
         /// <summary>Puts an item on the ground just in front of the party (inventory overflow).</summary>
@@ -210,6 +218,7 @@ namespace Fangwood.Items
                 pickup.Contents.Clear();
                 pickup.Contents.AddRange(items);
                 if (pickup.IsEmpty) Remove(pickup);
+                else pickup.RefreshArt();
             }
         }
     }
