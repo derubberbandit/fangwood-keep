@@ -16,9 +16,11 @@ For a standalone build, save scene edits and choose **Fangwood > Build Windows P
 
 Press **Esc** while exploring to pause, save, load or quit. From another menu, **Esc** closes that menu first. The pause menu confirms overwrites and loads. Keyboard save and load shortcuts still act immediately.
 
-Use the arrow keys to move and turn. Click a monster to target it, hold **A** to attack, and press **Enter** to toggle turn-based combat. **Space** waits a turn. Press **P** to inspect the active character or right-click a party portrait. Use the character tabs to compare members and hover over stats for details. Press **Esc** to close.
+Use the arrow keys to move and turn. Click a monster to target it, hold **A** to attack, and press **Enter** to toggle turn-based combat. **Space** waits a turn. Click a ready party card or press **1–4** to select a member in real time. The gold border follows initiative in turn-based combat. Cards show HP, spell points or Armor Class, and recovery. The gold point count is available to spend in **Skills (K)**. Press **P** to inspect the active character or right-click a party portrait. Use the character tabs to compare members and hover over stats for details. Press **Esc** to close.
 
-Press **I** for inventory, **K** for skills, **C** for the spellbook, **S** to quick-cast, and **E** to use the object named in the prompt. Left-clicking a nearby object also works.
+Press **I** for inventory. Left-click an item, then click the paperdoll to equip it or drink a potion. Click a labeled slot to choose a specific hand or ring. Right-click worn gear to put it in the pack. With an item on the cursor, switch tabs to hand it over or right-click to put it back.
+
+Use **K** for skills, **C** for the spellbook, **S** to quick-cast, and **E** to use the object named in the prompt. Left-clicking a nearby object also works.
 
 Press **J** for the party journal. Talk to Edda, the bellkeeper marked in green near the west store, to begin **A Bell for the Lost**. Look for the Gravecaller in the northwest. Keep moving when it casts. Loot the unidentified amulet after the fight and pay Torren 40 gold to identify it. Try it on Maren or Oriel.
 

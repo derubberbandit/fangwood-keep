@@ -11,7 +11,7 @@ using UnityEngine.UI;
 namespace Fangwood.UI
 {
     /// <summary>
-    /// Inventory screen (I): a member's stats, paperdoll (ten equipment slots) and backpack grid.
+    /// Inventory screen (I): a member's stats, paperdoll (eleven equipment slots) and backpack grid.
     /// Opening it lets the party's Appraisal and Repair identify and mend whatever they can.
     ///
     /// Mouse, old-school style: left-click an item to pick it up onto the cursor, left-click a cell to put it down
@@ -22,11 +22,12 @@ namespace Fangwood.UI
     /// </summary>
     public class InventoryUI : GameMenu
     {
-        private const float Cell = 40f;
-        private static readonly Vector2 GridOrigin = new Vector2(620, -60);
+        public PaperdollArt paperdoll = new PaperdollArt();
+        private const float Cell = 44f;
+        private static readonly Vector2 GridOrigin = new Vector2(20, -88);
 
         protected override string MenuName => "Inventory";
-        protected override Vector2 PanelSize => new Vector2(1200, 700);
+        protected override Vector2 PanelSize => new Vector2(1232, 760);
         protected override InputAction ToggleAction(GameInput input) => input.Inventory;
 
         // The item on the cursor, and where it came from (to put it back).
@@ -59,41 +60,51 @@ namespace Fangwood.UI
                 if (e.button == PointerEventData.InputButton.Right) PutBackHeld();
             };
 
-            UiKit.Label(Content, $"<b>{m.Name}</b>   <size=14>{m.Class.DisplayName}, level {m.Level}{(m.IsDead ? "  <color=#e06050>(dead)</color>" : "")}</size>",
-                new Vector2(16, -52), new Vector2(580, 32), 22, UiKit.Gold);
+            UiKit.Label(Content, "BACKPACK", new Vector2(20, -51), new Vector2(210, 30), 19, UiKit.Gold);
+            UiKit.Label(Content, $"Party gold   <b>{PartyManager.Instance.Gold}</b>", new Vector2(330, -51),
+                new Vector2(306, 30), 17, UiKit.Gold, TextAnchor.MiddleRight);
+            UiKit.Label(Content, $"<b>{m.Name}</b>     {m.Class.DisplayName}   /   Level {m.Level}" +
+                (m.IsDead ? "   <color=#f08068>Fallen</color>" : ""), new Vector2(650, -49),
+                new Vector2(564, 34), 21, UiKit.Gold, TextAnchor.MiddleCenter);
+            BuildGrid(m);
+            UiBits.Outline(gridRect, Brass, 2);
+            UiKit.Label(Content, "<color=#ffe080>+  Enchanted</color>      <color=#c1c6f7>?  Unidentified</color>      <color=#ff9670>!  Broken</color>",
+                new Vector2(20, -489), new Vector2(615, 27), 15);
+            Panel("Vitals", 20, 522, 261, 178);
+            Panel("Inspection", 287, 522, 349, 178);
             BuildStats(m);
-            BuildPaperdoll(m);
-
-            inspectText = UiKit.Label(Content, "", new Vector2(16, -470), new Vector2(580, 180), 15);
+            inspectText = UiKit.Label(Content, "", new Vector2(300, -532), new Vector2(323, 158), 16);
             inspectText.verticalOverflow = VerticalWrapMode.Truncate;
             inspectText.alignment = TextAnchor.UpperLeft;
+            inspectText.resizeTextForBestFit = true;
+            inspectText.resizeTextMinSize = 11;
+            inspectText.resizeTextMaxSize = 16;
             ShowInspect(held);
-
-            BuildGrid(m);
-            UiKit.Label(Content, "<color=#ffe080>+  Enchanted</color>      <color=#b0b0e0>?  Unidentified</color>      <color=#ff9670>!  Broken</color>",
-                new Vector2(GridOrigin.x, -494), new Vector2(550, 24), 15);
-
-            UiKit.Label(Content, message ?? "", new Vector2(GridOrigin.x, GridOrigin.y - m.Inventory.Rows * Cell - 10),
-                new Vector2(m.Inventory.Columns * Cell, 48), 15, UiKit.Warning, TextAnchor.UpperLeft);
-            UiKit.Label(Content,
-                "Left-click: pick up / put down.  Right-click: equip or drink, or put back what you hold.  " +
-                "Change tabs while holding an item to give it to someone.  E or a click takes loot from the ground.  I or Esc closes.",
-                new Vector2(16, -PanelSize.y + 44), new Vector2(PanelSize.x - 32, 36), 13, UiKit.Muted, TextAnchor.UpperLeft);
+            BuildPaperdoll(m);
+            UiKit.Label(Content, message ?? (held == null
+                ? "Pick up an item and click the hero to equip it.  Right-click worn gear to return it to the pack."
+                : held.Definition.IsConsumable ? $"Holding {held.Name}     •     Click the hero to drink     •     Right-click to return"
+                : $"Holding {held.Name}     •     Click another tab to transfer     •     Right-click to return"),
+                new Vector2(20, -710), new Vector2(1192, 35), 16, message == null ? UiKit.Muted : UiKit.Warning,
+                TextAnchor.MiddleCenter);
 
             BuildHeldVisual();
         }
 
+        private static readonly Color Brass = new Color32(145, 114, 68, 255);
+
+        private RectTransform Panel(string title, float x, float y, float w, float h)
+        {
+            var panel = UiKit.Image(Content, title, new Color32(23, 24, 26, 255)).rectTransform;
+            UiKit.TopLeft(panel, new Vector2(x, -y), new Vector2(w, h));
+            UiBits.Outline(panel, Brass, 1);
+            return panel;
+        }
+
         private void BuildStats(PartyMember m)
         {
-            string sp = m.MaxSpellPoints > 0 ? $"SP {m.CurrentSpellPoints}/{m.MaxSpellPoints}\n" : "";
             var riders = new List<string>();
             foreach (var r in m.EquipmentBonuses.riders) riders.Add($"+{r.dice}d{r.sides} {r.type.ToString().ToLowerInvariant()}");
-            UiKit.Label(Content,
-                $"HP {m.CurrentHitPoints}/{m.MaxHitPoints}\n{sp}" +
-                $"Armor Class {m.ArmorClass}\nAttack {m.AttackRating}\n" +
-                $"Damage {m.MinMeleeDamage}-{m.MaxMeleeDamage}{(riders.Count > 0 ? " " + string.Join(" ", riders) : "")}\n" +
-                $"Recovery {m.AttackRecoveryTime:0.00}s" + RangedLine(m),
-                new Vector2(16, -92), new Vector2(330, 130), 15);
             var resists = new List<string>();
             foreach (var type in Resistances.All)
             {
@@ -101,13 +112,19 @@ namespace Fangwood.UI
                 if (points != 0) resists.Add($"{type} {points}");
             }
             var a = m.EffectiveAttributes;
-            UiKit.Label(Content,
-                $"Mig {a.might}  Int {a.intellect}  Per {a.personality}\nEnd {a.endurance}  Acc {a.accuracy}  Spd {a.speed}  Lck {a.luck}" +
+            string sp = m.MaxSpellPoints > 0 ? $"    SP {m.CurrentSpellPoints}/{m.MaxSpellPoints}" : "";
+            var stats = UiKit.Label(Content,
+                $"<color=#ffe080><b>HP {m.CurrentHitPoints}/{m.MaxHitPoints}{sp}</b></color>\n" +
+                $"Armor Class {m.ArmorClass}     Attack {m.AttackRating}\n" +
+                $"Damage {m.MinMeleeDamage}-{m.MaxMeleeDamage} {string.Join(" ", riders)}\n" +
+                $"Recovery {m.AttackRecoveryTime:0.00}s" + RangedLine(m) +
+                $"\n<color=#d6bf95>Mig {a.might}   Int {a.intellect}   Per {a.personality}\nEnd {a.endurance}   Acc {a.accuracy}   Spd {a.speed}   Lck {a.luck}</color>" +
                 (resists.Count > 0 ? "\nResist: " + string.Join(", ", resists) : ""),
-                new Vector2(360, -120), new Vector2(240, 100), 13, UiKit.Muted, TextAnchor.UpperLeft);
-            var party = PartyManager.Instance;
-            UiKit.Label(Content, $"Party gold: <b>{(party != null ? party.Gold : 0)}</b>",
-                new Vector2(360, -92), new Vector2(230, 24), 16, UiKit.Gold);
+                new Vector2(32, -532), new Vector2(237, 158), 15, Color.white, TextAnchor.UpperLeft);
+            stats.resizeTextForBestFit = true;
+            stats.resizeTextMinSize = 10;
+            stats.resizeTextMaxSize = 15;
+            stats.verticalOverflow = VerticalWrapMode.Truncate;
         }
 
         /// <summary>"Shoot: atk 14, dmg 2-7, rec 1.10s" when the member has a working ranged weapon.</summary>
@@ -120,28 +137,63 @@ namespace Fangwood.UI
                    $"{(riders.Count > 0 ? " " + string.Join(" ", riders) : "")}, rec {m.RangedRecoveryTime:0.00}s";
         }
 
-        private static readonly Vector2 SlotSize = new Vector2(88, 108);
+        private static readonly EquipSlot[] SideSlots =
+        {
+            EquipSlot.Helm, EquipSlot.Ranged, EquipSlot.MainHand, EquipSlot.Gloves, EquipSlot.Ring1, EquipSlot.Boots,
+            EquipSlot.Amulet, EquipSlot.Cloak, EquipSlot.OffHand, EquipSlot.Armor, EquipSlot.Ring2
+        };
 
         private void BuildPaperdoll(PartyMember m)
         {
-            // Two rows of slots: hands, ranged, body, helm, cloak / gloves, boots, amulet, rings, then the Drink box.
-            for (int i = 0; i < PartyMember.Slots.Length; i++)
-            {
-                int row = i < 6 ? 0 : 1, column = i < 6 ? i : i - 6;
-                SlotBox(m, PartyMember.Slots[i], new Vector2(16 + column * 96, -232 - row * 116), SlotSize);
-            }
+            var stage = Panel("Paperdoll", 742, 88, 388, 610);
+            paperdoll.Draw(stage, m);
+            UiBits.Outline(stage, Brass, 2);
+            // Body regions are independent of transparent texture bounds. The side slots remain accessible
+            // when layers cover each other or the player wants a specific ring or hand.
+            Region(stage, EquipSlot.Armor, 0, 0, 388, 610);
+            if (m.Equipped(EquipSlot.Cloak) != null) Region(stage, EquipSlot.Cloak, 55, 398, 278, 45);
+            Region(stage, EquipSlot.Boots, 78, 443, 232, 137);
+            if (m.Equipped(EquipSlot.Ranged) != null) Region(stage, EquipSlot.Ranged, 247, 52, 119, 135);
+            Region(stage, EquipSlot.Helm, 131, 18, 126, 124);
+            if (m.Equipped(EquipSlot.Amulet) != null) Region(stage, EquipSlot.Amulet, 161, 143, 66, 75);
 
-            var drinkPos = new Vector2(16 + 5 * 96, -348);
-            var drinkSize = SlotSize;
-            var drink = UiKit.Image(Content, "Drink", new Color(0.3f, 0.12f, 0.16f));
+            Region(stage, EquipSlot.MainHand, 12, 57, 110, 334);
+            Region(stage, EquipSlot.OffHand, 266, 205, 115, 214);
+            if (m.Equipped(EquipSlot.Gloves) != null) Region(stage, EquipSlot.Gloves, 85, 256, 39, 61);
+            if (m.Equipped(EquipSlot.Ring1) != null) Region(stage, EquipSlot.Ring1, 92, 336, 15, 15);
+            if (m.Equipped(EquipSlot.Ring2) != null)
+                Region(stage, EquipSlot.Ring2, m.Equipped(EquipSlot.OffHand)?.IsShield == true ? 107 : 279, 336, 16, 15);
+            for (int i = 0; i < SideSlots.Length; i++)
+                SlotBox(m, SideSlots[i], new Vector2(i < 6 ? 652 : 1138, -88 - i % 6 * 103), new Vector2(82, 95));
+
+            var drink = UiKit.Image(Content, "Drink", new Color32(83, 36, 39, 255));
             drink.raycastTarget = true;
-            UiKit.TopLeft(drink.rectTransform, drinkPos, drinkSize);
-            UiKit.Label(drink.rectTransform, "Drink\n<size=12>(click with a potion held)</size>", Vector2.zero, drinkSize, 15,
-                UiKit.Muted, TextAnchor.MiddleCenter);
+            UiKit.TopLeft(drink.rectTransform, new Vector2(1138, -603), new Vector2(82, 95));
+            UiBits.Outline(drink.rectTransform, Brass, 1);
+            UiKit.Label(drink.rectTransform, "Drink\n<size=12>Held potion</size>", Vector2.zero, drink.rectTransform.sizeDelta,
+                16, UiKit.Gold, TextAnchor.MiddleCenter);
             drink.gameObject.AddComponent<UiPointer>().Clicked = e =>
             {
                 if (e.button == PointerEventData.InputButton.Left) DrinkHeld();
                 else PutBackHeld();
+            };
+        }
+
+        private void Region(RectTransform stage, EquipSlot slot, float x, float y, float w, float h)
+        {
+            var area = UiKit.Image(stage, "Wear " + slot, Color.clear);
+            UiKit.TopLeft(area.rectTransform, new Vector2(x, -y), new Vector2(w, h));
+            area.raycastTarget = true;
+            var pointer = area.gameObject.AddComponent<UiPointer>();
+            pointer.Entered = () => ShowInspect(held ?? Member.EquippedItem(slot));
+            pointer.Exited = () => ShowInspect(held);
+            pointer.Clicked = e =>
+            {
+                if (held == null || e.button != PointerEventData.InputButton.Left)
+                    OnSlotClicked(slot, e.button);
+                else if (held.Definition.IsConsumable) DrinkHeld();
+                else if (!held.Definition.IsEquippable) Changed("That cannot be worn.");
+                else OnSlotClicked(held.Definition.Fits(slot) ? slot : Member.SlotFor(held.Definition), e.button);
             };
         }
 
@@ -160,7 +212,7 @@ namespace Fangwood.UI
         private void SlotBox(PartyMember m, EquipSlot slot, Vector2 position, Vector2 size)
         {
             var item = m.EquippedItem(slot);
-            var box = UiKit.Image(Content, slot + " Slot", new Color(0.16f, 0.15f, 0.13f));
+            var box = UiKit.Image(Content, slot + " Slot", new Color32(34, 32, 30, 255));
             box.raycastTarget = true;
             UiKit.TopLeft(box.rectTransform, position, size);
             UiKit.Label(box.rectTransform, SlotName(slot), new Vector2(0, 0), new Vector2(size.x, 20), 12, UiKit.Muted, TextAnchor.MiddleCenter);
@@ -171,6 +223,8 @@ namespace Fangwood.UI
             else
                 UiKit.Label(box.rectTransform, "(empty)", Vector2.zero, size, 13, UiKit.Muted, TextAnchor.MiddleCenter);
 
+            bool target = held != null && held.Definition.Fits(slot);
+            UiBits.Outline(box.rectTransform, target ? UiKit.Gold : Brass, target ? 3 : 1);
             var pointer = box.gameObject.AddComponent<UiPointer>();
             pointer.Clicked = e => OnSlotClicked(slot, e.button);
             pointer.Entered = () => ShowInspect(item);
@@ -189,7 +243,7 @@ namespace Fangwood.UI
             for (int y = 0; y < inventory.Rows; y++)
                 for (int x = 0; x < inventory.Columns; x++)
                 {
-                    var cell = UiKit.Image(gridRect, "Cell", new Color(0.13f, 0.12f, 0.11f));
+                    var cell = UiKit.Image(gridRect, "Cell", (x + y) % 2 == 0 ? new Color32(40, 54, 65, 255) : new Color32(36, 49, 61, 255));
                     UiKit.TopLeft(cell.rectTransform, new Vector2(x * Cell + 1, -y * Cell - 1), new Vector2(Cell - 2, Cell - 2));
                 }
 
@@ -207,7 +261,7 @@ namespace Fangwood.UI
         }
 
         /// <summary>Compact items use a condition badge. Hover always exposes the full name and stats.</summary>
-        private static Image ItemFace(RectTransform parent, ItemInstance item, Vector2 position, Vector2 size)
+        private Image ItemFace(RectTransform parent, ItemInstance item, Vector2 position, Vector2 size)
         {
             var definition = item.Definition;
             bool magic = item.Identified && (item.Enchantments.Count > 0 || definition.fixedEnchantments?.Count > 0);
@@ -217,27 +271,30 @@ namespace Fangwood.UI
             UiKit.TopLeft(face.rectTransform, position, size);
             UiBits.Outline(face.rectTransform, border, 1f);
 
-            var sprite = LootManager.Instance != null ? LootManager.Instance.Art.ForItem(definition) : definition.Icon;
-            bool caption = size.x >= 68 && size.y >= 72;
-            if (sprite != null)
+            if (!paperdoll.DrawIcon(face.rectTransform, item, size))
             {
-                var icon = UiKit.Image(face.rectTransform, "Icon", item.Broken ? new Color(1f, 0.5f, 0.5f) : Color.white);
-                icon.sprite = sprite;
-                icon.preserveAspect = true;
-                var rt = icon.rectTransform;
-                rt.anchorMin = rt.anchorMax = rt.pivot = Vector2.one * 0.5f;
-                rt.anchoredPosition = new Vector2(0, caption ? 13 : 0);
-                rt.sizeDelta = new Vector2(size.x - 6, size.y - (caption ? 32 : 6));
-            }
-            if (caption || sprite == null)
-            {
-                float height = sprite == null ? size.y : 28;
-                var label = UiKit.Label(face.rectTransform, item.Name, new Vector2(2, height - size.y),
-                    new Vector2(size.x - 4, height), 12, magic ? UiKit.Gold : Color.white, TextAnchor.MiddleCenter);
-                label.resizeTextForBestFit = true;
-                label.resizeTextMinSize = 9;
-                label.resizeTextMaxSize = 12;
-                label.verticalOverflow = VerticalWrapMode.Truncate;
+                var sprite = LootManager.Instance != null ? LootManager.Instance.Art.ForItem(definition) : definition.Icon;
+                bool caption = size.x >= 68 && size.y >= 72;
+                if (sprite != null)
+                {
+                    var icon = UiKit.Image(face.rectTransform, "Icon", item.Broken ? new Color(1f, 0.5f, 0.5f) : Color.white);
+                    icon.sprite = sprite;
+                    icon.preserveAspect = true;
+                    var rt = icon.rectTransform;
+                    rt.anchorMin = rt.anchorMax = rt.pivot = Vector2.one * 0.5f;
+                    rt.anchoredPosition = new Vector2(0, caption ? 13 : 0);
+                    rt.sizeDelta = new Vector2(size.x - 6, size.y - (caption ? 32 : 6));
+                }
+                if (caption || sprite == null)
+                {
+                    float height = sprite == null ? size.y : 28;
+                    var label = UiKit.Label(face.rectTransform, item.Name, new Vector2(2, height - size.y),
+                        new Vector2(size.x - 4, height), 12, magic ? UiKit.Gold : Color.white, TextAnchor.MiddleCenter);
+                    label.resizeTextForBestFit = true;
+                    label.resizeTextMinSize = 9;
+                    label.resizeTextMaxSize = 12;
+                    label.verticalOverflow = VerticalWrapMode.Truncate;
+                }
             }
             if (item.Broken || !item.Identified || magic)
             {
@@ -299,7 +356,7 @@ namespace Fangwood.UI
         private void ShowInspect(ItemInstance item)
         {
             if (inspectText == null) return;
-            inspectText.text = item == null ? "<color=#99948c>Hover over an item to inspect it.</color>" : Describe(item, Member);
+            inspectText.text = item == null ? "<color=#e0c290>INSPECT</color>\n\nHover over an item or worn gear for details.\n\nRight-click a packed item to equip it or drink a potion." : Describe(item, Member);
         }
 
         internal static string Describe(ItemInstance instance, PartyMember m)

@@ -12,14 +12,7 @@ using UnityEngine.UI;
 namespace Fangwood.UI
 {
     /// <summary>
-    /// Prototype HUD built in code (no prefab to maintain). Along the bottom: a row of framed party portraits,
-    /// each with a vertical HP bar (left) and SP bar (right), a recovery bar under it, a frame coloured by
-    /// condition (green / yellow / red, dimmed while recovering), and a gold ring on the active member.
-    /// Hovering a portrait shows the member's details. Top right: the minimap (see <see cref="Minimap"/>),
-    /// with gold and active spell effects under it. Also: mode and current actor, target, a short combat log,
-    /// and a red screen flash when the party is hit.
-    /// Left-clicking a member's portrait makes them active in real time, if they are ready (turn based: initiative decides).
-    /// Portraits are procedural placeholders (<see cref="PortraitArt"/>).
+    /// Party status, targeting, minimap and world feedback. Portrait controls never override initiative.
     /// </summary>
     public class PlayerHUD : MonoBehaviour
     {
@@ -28,9 +21,10 @@ namespace Fangwood.UI
         [Range(0f, 1f)] public float hitFlashAlpha = 0.35f;
 
         [Header("Party portraits")]
-        [Min(40f)] public float portraitWidth = 80f;
-        [Min(50f)] public float portraitHeight = 100f;
-        [Min(0f)] public float portraitSpacing = 26f;
+        public Texture2D partyPortraits;
+        [Min(60f)] public float portraitWidth = 90f;
+        [Min(112f)] public float portraitHeight = 120f;
+        [Min(0f)] public float portraitSpacing = 6f;
 
         [Header("Minimap")]
         [Min(80f)] public float minimapSize = 200f;
@@ -39,23 +33,21 @@ namespace Fangwood.UI
         private class MemberPanel
         {
             public RectTransform root;
-            public Image activeRing;
-            public Image frame;
+            public Image frame, surface, hpFill, spFill, recoveryFill;
             public RawImage portrait;
-            public RectTransform hpFill;
-            public Image hpImage;
-            public RectTransform spFill;
-            public RectTransform recoveryFill;
-            public Text name;
-            public Text dead;
-            public Text badge;
-            public float flash;
+            public Text name, badge, hp, secondary, status;
+            public int lastHp = -1, lastMaxHp, lastSp = -1, lastMaxSp, lastArmor, lastPoints = -1;
+            public int lastTenths = -1;
+            public float flash, recoveryDuration;
         }
 
-        private const float BarWidth = 8f;
-        private const float BarGap = 6f;
-        private const float FrameBorder = 6f;
-        private const float PortraitBottom = 30f;
+        private RectTransform partyBand;
+        private float UnitWidth => portraitWidth + 176f;
+        private float BandHeight => portraitHeight + 32f;
+        private static readonly Color Brass = new Color32(143, 109, 63, 255);
+        private static readonly Color Parchment = new Color32(248, 232, 198, 255);
+        private static readonly Color Gold = new Color32(255, 209, 99, 255);
+        private static readonly Color Jade = new Color32(144, 230, 177, 255);
 
         private readonly List<MemberPanel> panels = new List<MemberPanel>();
         private readonly Queue<string> log = new Queue<string>();
@@ -159,8 +151,17 @@ namespace Fangwood.UI
             if (showPrompt != promptBack.gameObject.activeSelf) promptBack.gameObject.SetActive(showPrompt);
             if (showPrompt) prompt.text = "<color=#ffda80><b>[E]</b></color>   " + focus.Prompt;
 
+            if (partyBand.gameObject.activeSelf == GameInput.GameplayBlocked)
+            {
+                partyBand.gameObject.SetActive(!GameInput.GameplayBlocked);
+                hovered = -1;
+            }
             for (int i = 0; i < panels.Count && i < party.Members.Count; i++)
-                RefreshPanel(panels[i], party.Members[i], i == party.ActiveMemberIndex);
+                RefreshPanel(panels[i], party.Members[i], turnBased
+                    ? turns != null && turns.CurrentPartyMember == party.Members[i]
+                    : i == party.ActiveMemberIndex, hovered == i);
+            float scale = Mathf.Clamp01(((RectTransform)partyBand.parent).rect.width / partyBand.sizeDelta.x);
+            partyBand.localScale = Vector3.one * scale;
             RefreshTooltip();
 
             minimap.Refresh(party, targeting);
@@ -172,48 +173,60 @@ namespace Fangwood.UI
             screenFlash.color = new Color(0.8f, 0f, 0f, a);
         }
 
-        /// <summary>Frame colour for a member's condition: green, yellow under half HP, red under a quarter, dark when dead.</summary>
-        public static Color ConditionColor(PartyMember m)
-        {
-            if (m.IsDead) return new Color(0.3f, 0.07f, 0.07f);
-            float hp = m.MaxHitPoints > 0 ? (float)m.CurrentHitPoints / m.MaxHitPoints : 0f;
-            if (hp < 0.25f) return new Color(0.9f, 0.2f, 0.15f);
-            if (hp < 0.5f) return new Color(0.95f, 0.8f, 0.2f);
-            return new Color(0.3f, 0.85f, 0.35f);
-        }
-
-        private void RefreshPanel(MemberPanel p, PartyMember m, bool active)
+        private static void RefreshPanel(MemberPanel p, PartyMember m, bool active, bool hover)
         {
             p.flash = Mathf.Max(0f, p.flash - Time.deltaTime * 4f);
+            active &= !m.IsDead;
+            p.frame.color = Color.Lerp(active ? Gold : hover ? Parchment : Brass, Color.red, p.flash);
+            p.surface.color = active ? new Color32(60, 42, 24, 255) : new Color32(25, 22, 23, 255);
+            p.portrait.color = Color.Lerp(m.IsDead ? new Color(0.44f, 0.41f, 0.42f) : Color.white, new Color(1f, 0.32f, 0.23f), p.flash);
+            p.name.color = active ? Gold : Parchment;
+            int hp = m.CurrentHitPoints, maxHp = m.MaxHitPoints;
+            if (hp != p.lastHp || maxHp != p.lastMaxHp)
+            {
+                p.lastHp = hp;
+                p.lastMaxHp = maxHp;
+                p.hp.text = $"HP   {hp} / {maxHp}";
+                p.hpFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01((float)hp / Mathf.Max(1, maxHp)), 1);
+                p.hpFill.color = hp * 4 < maxHp ? new Color32(193, 42, 36, 255) :
+                    hp * 2 < maxHp ? new Color32(153, 85, 24, 255) : new Color32(37, 105, 70, 255);
+                p.hp.color = hp * 4 < maxHp ? new Color32(255, 174, 151, 255) : Color.white;
+            }
+            int sp = m.CurrentSpellPoints, maxSp = m.MaxSpellPoints;
+            int armor = maxSp == 0 ? m.ArmorClass : 0;
+            if (sp != p.lastSp || maxSp != p.lastMaxSp || armor != p.lastArmor)
+            {
+                p.lastSp = sp;
+                p.lastMaxSp = maxSp;
+                p.lastArmor = armor;
+                p.secondary.text = maxSp > 0 ? $"SP   {sp} / {maxSp}" : $"Armor Class   {armor}";
+                p.spFill.rectTransform.anchorMax = new Vector2(maxSp > 0 ? Mathf.Clamp01((float)sp / maxSp) : 0, 1);
+            }
 
-            // Bright frame = ready to act; dimmed while recovering.
-            Color frame = ConditionColor(m);
-            if (!m.IsDead && !m.IsReady) frame = Color.Lerp(frame, new Color(0.12f, 0.11f, 0.1f), 0.55f);
-            p.frame.color = Color.Lerp(frame, new Color(1f, 0.1f, 0.05f), p.flash);
-            p.activeRing.enabled = active && !m.IsDead;
-
-            Color tint = m.IsDead ? new Color(0.35f, 0.3f, 0.3f) : Color.white;
-            p.portrait.color = Color.Lerp(tint, new Color(1f, 0.35f, 0.3f), p.flash);
-            p.dead.enabled = m.IsDead;
-
-            float hp = m.MaxHitPoints > 0 ? Mathf.Clamp01((float)m.CurrentHitPoints / m.MaxHitPoints) : 0f;
-            p.hpFill.anchorMax = new Vector2(1f, hp);
-            p.hpImage.color = hp < 0.25f ? new Color(0.85f, 0.15f, 0.1f) : hp < 0.5f ? new Color(0.9f, 0.75f, 0.15f) : new Color(0.2f, 0.8f, 0.25f);
-            float sp = m.MaxSpellPoints > 0 ? Mathf.Clamp01((float)m.CurrentSpellPoints / m.MaxSpellPoints) : 0f;
-            p.spFill.anchorMax = new Vector2(1f, sp);
-
-            // Recovery bar empties as the member recovers; full width = just acted.
-            float reference = Mathf.Max(0.01f, Mathf.Max(m.AttackRecoveryTime, m.RangedRecoveryTime));
-            p.recoveryFill.anchorMax = new Vector2(m.IsDead ? 0f : Mathf.Clamp01(m.RecoveryRemaining / reference), 1f);
-
-            p.name.text = m.Name;
-            p.name.color = active ? new Color(1f, 0.88f, 0.45f) : new Color(0.85f, 0.82f, 0.75f);
-            p.badge.enabled = !m.IsDead && m.Skills.UnspentPoints > 0;
+            // Remember the observed duration, including spells with a different recovery from weapon attacks.
+            float remaining = m.IsDead ? 0f : Mathf.Max(0, m.RecoveryRemaining);
+            p.recoveryDuration = remaining > 0 ? Mathf.Max(remaining, p.recoveryDuration) : 0;
+            float fraction = remaining > 0 ? 1f - remaining / p.recoveryDuration : 1f;
+            p.recoveryFill.rectTransform.anchorMax = new Vector2(m.IsDead ? 0 : fraction, 1);
+            p.recoveryFill.color = m.IsReady ? Jade : Gold;
+            int tenths = Mathf.CeilToInt(remaining * 10);
+            if (tenths != p.lastTenths || tenths == 0)
+            {
+                p.lastTenths = tenths;
+                p.status.text = m.IsDead ? "FALLEN" : m.IsReady ? (active ? "ACTIVE" : "READY") : $"Recovering  {tenths / 10f:0.0}s";
+                p.status.color = m.IsDead ? UiKit.Warning : m.IsReady && !active ? Jade : Gold;
+            }
+            if (p.lastPoints != m.Skills.UnspentPoints)
+            {
+                p.lastPoints = m.Skills.UnspentPoints;
+                p.badge.text = $"{p.lastPoints} pt";
+            }
+            p.badge.enabled = !m.IsDead && p.lastPoints > 0;
         }
 
         private void RefreshTooltip()
         {
-            bool show = hovered >= 0 && hovered < party.Members.Count && hovered < panels.Count;
+            bool show = !GameInput.GameplayBlocked && hovered >= 0 && hovered < party.Members.Count && hovered < panels.Count;
             if (tooltipBack.gameObject.activeSelf != show) tooltipBack.gameObject.SetActive(show);
             if (!show) return;
             var m = party.Members[hovered];
@@ -225,13 +238,15 @@ namespace Fangwood.UI
                 $"{m.WeaponName}" + (m.EquippedItem(EquipSlot.Ranged) != null ? $" / {m.RangedWeaponName}" : "") + (m.QuickSpell != null ? $"   Quick: {m.QuickSpell.DisplayName}" : "") + "\n" +
                 $"XP {m.Experience}/{ExperienceTable.TotalForLevel(m.Level + 1)}" +
                 (m.Skills.UnspentPoints > 0 ? $"   <color=#ffd27f>{m.Skills.UnspentPoints} skill pts (K)</color>" : "");
-            float x = panels[hovered].root.anchoredPosition.x;
-            tooltipBack.rectTransform.anchoredPosition = new Vector2(x, PortraitBottom + portraitHeight + FrameBorder * 2f + 24f);
+            float scale = partyBand.localScale.x;
+            float limit = Mathf.Max(0, (((RectTransform)partyBand.parent).rect.width - tooltipBack.rectTransform.rect.width) / 2 - 8);
+            float x = Mathf.Clamp(panels[hovered].root.anchoredPosition.x * scale, -limit, limit);
+            tooltipBack.rectTransform.anchoredPosition = new Vector2(x, BandHeight * scale + 8);
         }
 
         private void OnPanelClicked(int index)
         {
-            if (party == null || party.IsDefeated) return;
+            if (GameInput.GameplayBlocked || party == null || party.IsDefeated) return;
             if (GameModeManager.Instance != null && GameModeManager.Instance.IsTurnBased) return;
             party.TrySelectReadyMember(index);
         }
@@ -292,22 +307,18 @@ namespace Fangwood.UI
             int count = party != null ? party.Members.Count : 0;
             float unitWidth = UnitWidth;
             float total = count * unitWidth + Mathf.Max(0, count - 1) * portraitSpacing;
-            float barHeight = PortraitBottom + portraitHeight + FrameBorder * 2f + 14f;
-
-            // Dark band behind the portraits with a gold top edge.
-            var band = UiBits.Image(root, "Party Band", new Vector2(0.5f, 0), Vector2.zero, new Vector2(total + 48f, barHeight), new Color(0.07f, 0.06f, 0.05f, 1f));
-            UiBits.Outline(band.rectTransform, new Color(0.62f, 0.5f, 0.26f), 2f);
+            float barHeight = BandHeight;
+            partyBand = UiBits.Image(root, "Party Band", new Vector2(0.5f, 0), Vector2.zero,
+                new Vector2(total + 16f, barHeight), new Color32(13, 11, 12, 248)).rectTransform;
+            UiBits.Outline(partyBand, Brass, 2);
 
             logText = MakeText(root, "Log", new Vector2(0, 0), new Vector2(0, 0), new Vector2(16, barHeight + 16f), new Vector2(800, 150), 16, TextAnchor.LowerLeft);
             logText.color = new Color(0.85f, 0.85f, 0.85f);
 
-            var ring = PortraitArt.Ring(128, 160, 9f);
-            var activeRing = PortraitArt.Ring(128, 160, 5f);
-            var oval = PortraitArt.Oval(64, 80);
             for (int i = 0; i < count; i++)
             {
                 float x = -total / 2f + i * (unitWidth + portraitSpacing) + unitWidth / 2f;
-                panels.Add(MakePanel(root, i, x, ring, activeRing, oval));
+                panels.Add(MakePanel(partyBand, i, x));
             }
 
             tooltipBack = UiBits.Image(root, "Tooltip", new Vector2(0.5f, 0), Vector2.zero, new Vector2(460, 88), new Color(0.05f, 0.04f, 0.03f, 0.93f));
@@ -316,17 +327,14 @@ namespace Fangwood.UI
             tooltipBack.gameObject.SetActive(false);
         }
 
-        private float UnitWidth => portraitWidth + FrameBorder * 2f + (BarGap + BarWidth) * 2f;
-
-        private MemberPanel MakePanel(RectTransform root, int index, float centerX, Sprite ring, Sprite activeRing, Sprite oval)
+        private MemberPanel MakePanel(RectTransform root, int index, float centerX)
         {
             var p = new MemberPanel();
-            float w = UnitWidth;
-            float frameW = portraitWidth + FrameBorder * 2f, frameH = portraitHeight + FrameBorder * 2f;
-            float cx = w / 2f, cy = PortraitBottom + frameH / 2f;
-
-            // The whole unit catches clicks (so they don't pass through to monster targeting) and hover.
-            var unit = UiBits.Image(root, "Member " + (index + 1), new Vector2(0.5f, 0), new Vector2(centerX, 4f), new Vector2(w, PortraitBottom + frameH + 6f), new Color(0, 0, 0, 0));
+            var member = party.Members[index];
+            float w = UnitWidth, h = BandHeight - 16;
+            var unit = UiBits.Image(root, "Member " + (index + 1), new Vector2(0.5f, 0),
+                new Vector2(centerX, 8), new Vector2(w, h), Brass);
+            p.frame = unit;
             p.root = unit.rectTransform;
             unit.raycastTarget = true;
             var pointer = unit.gameObject.AddComponent<UiPointer>();
@@ -340,66 +348,54 @@ namespace Fangwood.UI
             pointer.Entered = () => hovered = index;
             pointer.Exited = () => { if (hovered == index) hovered = -1; };
             var rt = p.root;
-
-            p.activeRing = Centered(rt, "Active", cx, cy, frameW + 12f, frameH + 14f, new Color(1f, 0.82f, 0.3f));
-            p.activeRing.sprite = activeRing;
-            var back = Centered(rt, "Backing", cx, cy, portraitWidth + 2f, portraitHeight + 2f, new Color(0.03f, 0.03f, 0.03f));
-            back.sprite = oval;
-
-            var portraitGo = new GameObject("Portrait", typeof(RectTransform), typeof(RawImage));
-            p.portrait = portraitGo.GetComponent<RawImage>();
-            var prt = p.portrait.rectTransform;
-            prt.SetParent(rt, false);
-            prt.anchorMin = prt.anchorMax = Vector2.zero;
-            prt.pivot = new Vector2(0.5f, 0.5f);
-            prt.anchoredPosition = new Vector2(cx, cy);
-            prt.sizeDelta = new Vector2(portraitWidth, portraitHeight);
+            p.surface = UiBits.Image(rt, "Inset", Vector2.up, new Vector2(3, -3), new Vector2(w - 6, h - 6), Color.black);
+            UiBits.Image(rt, "Portrait bevel", Vector2.up, new Vector2(7, -7),
+                new Vector2(portraitWidth + 2, portraitHeight + 2), Brass);
+            p.portrait = new GameObject("Portrait", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+            p.portrait.transform.SetParent(rt, false);
+            UiKit.TopLeft(p.portrait.rectTransform, new Vector2(8, -8), new Vector2(portraitWidth, portraitHeight));
             p.portrait.raycastTarget = false;
-            if (party != null)
-            {
-                var m = party.Members[index];
-                p.portrait.texture = PortraitArt.Portrait(m.Name, m.Class != null ? m.Class.Id + " " + m.Class.DisplayName : "");
-            }
+            PortraitArt.Apply(p.portrait, member.Name, member.Class, partyPortraits);
 
-            p.frame = Centered(rt, "Frame", cx, cy, frameW, frameH, Color.green);
-            p.frame.sprite = ring;
+            var key = UiBits.Image(rt, "Hotkey", Vector2.up, new Vector2(8, -8), new Vector2(23, 24),
+                new Color32(16, 12, 11, 235));
+            UiBits.Outline(key.rectTransform, Brass, 1);
+            UiKit.Label(key.rectTransform, (index + 1).ToString(), Vector2.zero, new Vector2(23, 24),
+                17, Gold, TextAnchor.MiddleCenter);
+            float x = portraitWidth + 19, width = w - x - 12;
+            p.name = Caption(rt, "Name", x, 6, width - 48, 29, 22);
+            p.name.text = member.Name;
+            p.name.fontStyle = FontStyle.Bold;
+            p.badge = Caption(rt, "Skill Points", w - 60, 7, 48, 26, 16);
+            p.badge.alignment = TextAnchor.MiddleRight;
+            p.badge.color = Gold;
 
-            float barH = portraitHeight;
-            float barY = cy - barH / 2f;
-            p.hpImage = Bar(rt, "HP", 0f, barY, barH, new Color(0.2f, 0.8f, 0.25f), out p.hpFill);
-            Bar(rt, "SP", w - BarWidth, barY, barH, new Color(0.25f, 0.45f, 1f), out p.spFill);
-
-            var recBack = UiBits.Image(rt, "Recovery", Vector2.zero, new Vector2(BarWidth + BarGap, PortraitBottom - 10f), new Vector2(frameW, 5f), new Color(0, 0, 0, 0.75f));
-            p.recoveryFill = MakeImage(recBack.rectTransform, "Fill", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.95f, 0.75f, 0.2f)).rectTransform;
-
-            p.name = UiBits.Text(rt, font, "Name", Vector2.zero, new Vector2(0, PortraitBottom - 12f), new Vector2(w, 16), 13, TextAnchor.UpperCenter);
-            p.dead = UiBits.Text(rt, font, "Dead", Vector2.zero, new Vector2(0, cy + 10f), new Vector2(w, 20), 16, TextAnchor.MiddleCenter);
-            p.dead.text = "<b>DEAD</b>";
-            p.dead.color = new Color(0.9f, 0.25f, 0.2f);
-            p.badge = UiBits.Text(rt, font, "Skill Points", Vector2.zero, new Vector2(w - BarWidth - BarGap - 18f, cy + frameH / 2f + 4f), new Vector2(18, 18), 18, TextAnchor.MiddleCenter);
-            p.badge.text = "<b>+</b>";
-            p.badge.color = new Color(1f, 0.85f, 0.4f);
+            p.hpFill = Gauge(rt, "HP", x, 38, width, 25, Color.green);
+            p.hp = Caption(rt, "Health", x + 7, 38, width - 12, 25, 17);
+            p.spFill = Gauge(rt, "SP", x, 68, width, 25, new Color32(41, 79, 156, 255));
+            p.secondary = Caption(rt, "Secondary", x + 7, 68, width - 12, 25, 17);
+            p.status = Caption(rt, "Status", x, h - 42, width, 26, 16);
+            p.status.alignment = TextAnchor.MiddleCenter;
+            p.recoveryFill = Gauge(rt, "Recovery", x, h - 14, width, 5, Gold);
             return p;
         }
 
-        private static Image Centered(RectTransform parent, string name, float cx, float cy, float w, float h, Color color)
+        private static Text Caption(RectTransform parent, string label, float x, float y, float w, float h, int size)
         {
-            var image = UiBits.Image(parent, name, Vector2.zero, new Vector2(cx, cy), new Vector2(w, h), color);
-            image.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            image.rectTransform.anchoredPosition = new Vector2(cx, cy);
-            return image;
+            var text = UiKit.Label(parent, "", new Vector2(x, -y), new Vector2(w, h), size);
+            text.name = label;
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = 11;
+            text.resizeTextMaxSize = size;
+            text.verticalOverflow = VerticalWrapMode.Truncate;
+            return text;
         }
 
-        // Vertical bar that fills from the bottom; returns the fill image.
-        private static Image Bar(RectTransform parent, string name, float x, float y, float height, Color color, out RectTransform fill)
+        private static Image Gauge(RectTransform parent, string label, float x, float y, float w, float h, Color color)
         {
-            var back = UiBits.Image(parent, name, Vector2.zero, new Vector2(x, y), new Vector2(BarWidth, height), new Color(0.02f, 0.02f, 0.02f, 0.9f));
-            UiBits.Outline(back.rectTransform, new Color(0.45f, 0.36f, 0.2f), 1f);
-            var image = MakeImage(back.rectTransform, "Fill", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, color);
-            fill = image.rectTransform;
-            fill.offsetMin = new Vector2(1, 1);
-            fill.offsetMax = new Vector2(-1, -1);
-            return image;
+            var track = UiBits.Image(parent, label, Vector2.up, new Vector2(x, -y), new Vector2(w, h),
+                new Color32(10, 10, 14, 255));
+            return MakeImage(track.rectTransform, "Fill", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, color);
         }
 
         private static Image MakeImage(RectTransform parent, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 position, Vector2 size, Color color)

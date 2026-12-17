@@ -2343,6 +2343,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d9a8b3f6ded94d5f8498a1796420f323, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fangwood::Fangwood.UI.InventoryUI
+  paperdoll:
+    heroes: {fileID: 2800000, guid: e943c890d8234f6db87b36f096b95220, type: 3}
+    armor: {fileID: 2800000, guid: e943c890d8234f6db87b36f096b95221, type: 3}
+    weapons: {fileID: 2800000, guid: e943c890d8234f6db87b36f096b95222, type: 3}
+    regalia: {fileID: 2800000, guid: e943c890d8234f6db87b36f096b95223, type: 3}
+    alcove: {fileID: 2800000, guid: e943c890d8234f6db87b36f096b95224, type: 3}
+    arsenal: {fileID: 2800000, guid: e943c890d8234f6db87b36f096b95225, type: 3}
 --- !u!114 &1672170125
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2379,6 +2386,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cf6e59a076004eee920fa10095a635ca, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fangwood::Fangwood.UI.PlayerHUD
+  partyPortraits: {fileID: 2800000, guid: 17cc66764d0d44e3a8b62058822de719, type: 3}
   logLines: 6
   hitFlashDuration: 0.25
   hitFlashAlpha: 0.35

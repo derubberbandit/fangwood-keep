@@ -24,7 +24,6 @@ namespace Fangwood.UI
         private const TextAnchor Right = TextAnchor.MiddleRight;
         private const string Hint = "Hover over an attribute, combat value or resistance for details.";
         private Text hint;
-        private Sprite ring;
 
         protected override void Build()
         {
@@ -51,14 +50,13 @@ namespace Fangwood.UI
             Box("Border", 16, 54, 1068, 168, Brass);
             Box("Profile", 17, 55, 1066, 166, new Color32(26, 39, 36, 255));
             var m = Member;
+            Box("Frame", 36, 66, 110, 144, Brass);
             var portrait = new GameObject("Portrait", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
             portrait.transform.SetParent(Content, false);
-            UiKit.TopLeft(portrait.rectTransform, new Vector2(36, -68), new Vector2(112, 140));
+            UiKit.TopLeft(portrait.rectTransform, new Vector2(38, -68), new Vector2(106, 140));
             portrait.raycastTarget = false;
-            portrait.texture = PortraitArt.Portrait(m.Name, m.Class.Id + " " + m.Class.DisplayName);
+            PortraitArt.Apply(portrait, m.Name, m.Class, TryGetComponent<PlayerHUD>(out var hud) ? hud.partyPortraits : null);
             if (m.IsDead) portrait.color = Color.gray;
-            if (ring == null) ring = PortraitArt.Ring(128, 160, 4f);
-            Box("Frame", 34, 66, 116, 144, UiKit.Gold).sprite = ring;
 
             Write("CHARACTER", 172, 76, 182, 14, UiKit.Gold);
             Write($"<b>{m.Name}</b>", 170, 102, 206, 32, Ivory, TextAnchor.MiddleLeft, 42);
@@ -214,13 +212,6 @@ namespace Fangwood.UI
             label.resizeTextMaxSize = size;
             label.verticalOverflow = VerticalWrapMode.Truncate;
             return label;
-        }
-
-        private void OnDestroy()
-        {
-            if (ring == null) return;
-            Destroy(ring.texture);
-            Destroy(ring);
         }
     }
 }

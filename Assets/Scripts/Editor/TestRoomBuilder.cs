@@ -436,11 +436,19 @@ namespace Fangwood.Editor
             systems.AddComponent<CombatTurnManager>();
             systems.AddComponent<AudioSource>();
             systems.AddComponent<CombatAudio>();
-            systems.AddComponent<PlayerHUD>();
+            systems.AddComponent<PlayerHUD>().partyPortraits = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Sprites/Party.png");
             systems.AddComponent<SpellbookUI>();
             systems.AddComponent<SkillsUI>();
             systems.AddComponent<CharacterSheetUI>();
-            systems.AddComponent<InventoryUI>();
+            systems.AddComponent<InventoryUI>().paperdoll = new PaperdollArt
+            {
+                heroes = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Sprites/DollHeroes.png"),
+                armor = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Sprites/DollArmor.png"),
+                weapons = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Sprites/DollWeapons.png"),
+                regalia = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Sprites/DollRegalia.png"),
+                alcove = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Sprites/DollAlcove.png"),
+                arsenal = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Sprites/DollArsenal.png"),
+            };
             systems.AddComponent<PauseMenu>();
             systems.AddComponent<LootManager>();
             systems.AddComponent<SaveManager>().database = content.database;

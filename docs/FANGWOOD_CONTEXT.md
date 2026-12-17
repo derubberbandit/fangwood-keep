@@ -462,7 +462,8 @@ Owns:
 - target panel,
 - game-mode/current-actor display,
 - party-hit feedback introduced around Atom 13.
-- since 2026-12-16: portrait row (HP/SP bars, condition frame, active ring, hover details) and the top-right minimap (`Minimap`).
+- party cards with numeric HP, SP or Armor Class, unspent skill points, readiness and recovery. The gold border follows the active member in real time and the current party actor in turn-based combat. `PortraitArt` shares the four portraits from `Party.png` with the character sheet and generates fallback faces for other names.
+- top-right minimap (`Minimap`).
 
 ### `PlayerHealth.cs`
 Earlier/simple aggregate player-health script. Party health has since moved primarily into `PartyManager`; inspect whether this script is still in active use before building anything on it.

@@ -4,12 +4,27 @@ using UnityEngine;
 namespace Fangwood.UI
 {
     /// <summary>
-    /// Procedural placeholder art for the HUD: a small pixel portrait per party member (stable for a given
-    /// name and class), and soft oval masks/rings for the portrait frames. Swap for painted portraits later
-    /// by giving the HUD real textures; nothing else depends on how these are drawn.
+    /// Shared starter portraits for the HUD and sheet, with deterministic pixel art for other members.
     /// </summary>
     public static class PortraitArt
     {
+        internal static int StarterIndex(string name) =>
+            name == "Aldric" ? 0 : name == "Maren" ? 1 : name == "Vex" ? 2 : name == "Oriel" ? 3 : -1;
+
+        // Each starter has a quarter of the atlas. Custom characters keep the procedural fallback.
+        public static void Apply(UnityEngine.UI.RawImage image, string name, Fangwood.Data.CharacterClassDefinition type, Texture2D atlas)
+        {
+            int slot = StarterIndex(name);
+            if (atlas == null || slot < 0)
+            {
+                image.texture = Portrait(name, type == null ? "" : type.Id + " " + type.DisplayName);
+                image.uvRect = new Rect(0, 0, 1, 1);
+                return;
+            }
+            image.texture = atlas;
+            image.uvRect = new Rect(slot * 0.25f + 0.002f, 0, 0.246f, 1);
+        }
+
         public const int Width = 64;
         public const int Height = 80;
 
