@@ -188,6 +188,11 @@ namespace Fangwood.Tests
         {
             var tiny = Make<CharacterClassDefinition>("class.tiny");
             tiny.baseHitPoints = 10;
+            tiny.baseSpellPoints = 8;
+            var vigor = Make<EnchantmentDefinition>("enchantment.vigor");
+            vigor.effect = EnchantEffect.MaxHitPoints;
+            sword.fixedEnchantments.Add(new EnchantmentRoll(vigor, 6));
+            sword.spellPointBonus = 5;
             tiny.startingAttributes = new CharacterAttributes();
             tiny.startingWeapon = sword; // 1x4: can't fit where a 1x1 was
             tiny.skills = fighter.skills;
@@ -199,7 +204,11 @@ namespace Fangwood.Tests
             m.Inventory.Remove(lastPotion);
             var daggerItem = m.Inventory.TryAdd(dagger);
 
+            Assert.AreEqual(16, m.CurrentHitPoints);
+            Assert.AreEqual(13, m.CurrentSpellPoints);
             Assert.AreEqual(EquipCheck.NoRoomForOldItem, m.TryEquipFromInventory(daggerItem));
+            Assert.AreEqual(16, m.CurrentHitPoints, "A rejected swap must not cost HP.");
+            Assert.AreEqual(13, m.CurrentSpellPoints, "A rejected swap must not cost SP.");
             Assert.AreSame(sword, m.Weapon);
             Assert.IsTrue(m.Inventory.Contains(daggerItem));
         }

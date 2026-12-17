@@ -409,6 +409,13 @@ namespace Fangwood.Party
         public List<ItemInstance> Equip(ItemInstance item, EquipSlot slot)
         {
             if (CheckEquip(item, slot) != EquipCheck.Ok) return null;
+            var displaced = DisplacedBy(item, slot);
+            ApplyEquip(item, slot);
+            return displaced;
+        }
+
+        private List<ItemInstance> DisplacedBy(ItemInstance item, EquipSlot slot)
+        {
             var displaced = new List<ItemInstance>();
             var old = EquippedItem(slot);
             if (old != null) displaced.Add(old);
@@ -416,10 +423,15 @@ namespace Fangwood.Party
             {
                 var off = EquippedItem(EquipSlot.OffHand);
                 if (off != null) displaced.Add(off);
-                SetSlot(EquipSlot.OffHand, null);
             }
-            SetSlot(slot, item);
             return displaced;
+        }
+
+        private void ApplyEquip(ItemInstance item, EquipSlot slot)
+        {
+            // Clamp HP and SP once against the finished loadout, never against an intermediate one.
+            if (slot == EquipSlot.MainHand && item.Definition.twoHanded) equipment.Remove(EquipSlot.OffHand);
+            SetSlot(slot, item);
         }
 
         /// <summary>Equips a new copy of a definition in its usual slot (tests, debugging). Returns what was displaced.</summary>
@@ -456,24 +468,20 @@ namespace Fangwood.Party
             var check = CheckEquip(item, slot);
             if (check != EquipCheck.Ok) return check;
 
+            // Make room for displaced gear before touching equipment or derived stats.
+            var displaced = DisplacedBy(item, slot);
             int x = item.X, y = item.Y;
-            var before = new Dictionary<EquipSlot, ItemInstance>(equipment);
             Inventory.Remove(item);
-            var displaced = Equip(item, slot);
-            var placed = new List<ItemInstance>();
             for (int i = 0; i < displaced.Count; i++)
             {
                 var old = displaced[i];
-                if ((i == 0 && Inventory.TryPlace(old, x, y)) || Inventory.TryAdd(old)) { placed.Add(old); continue; }
+                if ((i == 0 && Inventory.TryPlace(old, x, y)) || Inventory.TryAdd(old)) continue;
 
-                // Undo everything.
-                foreach (var p in placed) Inventory.Remove(p);
-                equipment.Clear();
-                foreach (var pair in before) equipment[pair.Key] = pair.Value;
-                equipmentBonuses = null;
+                for (int j = 0; j < i; j++) Inventory.Remove(displaced[j]);
                 Inventory.TryPlace(item, x, y);
                 return EquipCheck.NoRoomForOldItem;
             }
+            ApplyEquip(item, slot);
             return EquipCheck.Ok;
         }
 
